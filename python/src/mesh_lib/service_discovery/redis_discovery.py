@@ -41,7 +41,7 @@ class RedisServiceDiscovery(IServiceDiscovery):
         })
         ttl = self.config.heartbeat_interval * self.config.heartbeat_threshold
         self.redis_client.set(key, value, ex=ttl)
-        print(f"Registered {node.id} with TTL {ttl}s")
+        # print(f"Registered {node.id} with TTL {ttl}s")
 
     def _heartbeat_loop(self, node: Node):
         while not self._stop_event.is_set():

@@ -32,7 +32,7 @@ export class RedisServiceDiscovery extends EventEmitter {
         const ttl = this.config.heartbeat_interval * this.config.heartbeat_threshold;
 
         await this.redis.set(key, value, 'EX', ttl);
-        console.log(`[Discovery] Registered ${node.service_name} at ${node.host}:${node.port}`);
+        // console.log(`[Discovery] Registered ${node.service_name} at ${node.host}:${node.port}`);
     }
 
     private startHeartbeat(node: Node) {
