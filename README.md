@@ -110,3 +110,8 @@ pip install build
 python -m build
 ```
 This will create `dist/marketrix_mesh-0.1.0-py3-none-any.whl` and a source tarball.
+
+## Implementing New Clients
+
+If you wish to implement a Mesh client in a new language (e.g., Go, Rust, Java), please refer to the [Protocol Specification](PROTOCOL.md). This document details the Redis keyspace, HTTP/2 handshake, and message framing requirements.
+
