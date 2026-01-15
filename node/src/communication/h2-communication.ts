@@ -14,35 +14,37 @@ export class H2Channel implements Channel {
     // We need a queue for received messages because receive() calls might not align with data events
     private receiveQueue: Message[] = [];
     private receiveResolvers: ((msg: Message) => void)[] = [];
-    private buffer: string = '';
+    private buffer: Buffer = Buffer.alloc(0);
 
     constructor(stream: http2.ClientHttp2Stream | http2.ServerHttp2Stream) {
         this.stream = stream;
-
-        stream.setEncoding('utf8');
-        stream.on('data', (chunk) => this._onData(chunk));
+        // Do not set encoding, we want raw Buffers
+        // stream.setEncoding('utf8'); 
+        stream.on('data', (chunk: Buffer) => this._onData(chunk));
         stream.on('end', () => {
             // Handle close?
         });
     }
 
-    private _onData(chunk: string) {
-        this.buffer += chunk;
-        // Naive line-delimited JSON parsing matching Python demo logic
-        let newlineIdx = this.buffer.indexOf('\n');
-        while (newlineIdx !== -1) {
-            const line = this.buffer.substring(0, newlineIdx);
-            this.buffer = this.buffer.substring(newlineIdx + 1);
+    private _onData(chunk: Buffer) {
+        this.buffer = Buffer.concat([this.buffer, chunk]);
 
-            try {
-                if (line.trim()) {
-                    const msg: Message = JSON.parse(line);
+        while (this.buffer.length >= 4) {
+            const length = this.buffer.readUInt32BE(0);
+            if (this.buffer.length >= 4 + length) {
+                const payloadBuf = this.buffer.subarray(4, 4 + length);
+                this.buffer = this.buffer.subarray(4 + length);
+
+                try {
+                    const msgString = payloadBuf.toString('utf8');
+                    const msg: Message = JSON.parse(msgString);
                     this._pushMessage(msg);
+                } catch (e) {
+                    console.error("Failed to parse message", e);
                 }
-            } catch (e) {
-                console.error("Failed to parse message", e);
+            } else {
+                break; // Wait for more data
             }
-            newlineIdx = this.buffer.indexOf('\n');
         }
     }
 
@@ -57,8 +59,12 @@ export class H2Channel implements Channel {
 
     public async send(message: Message): Promise<void> {
         return new Promise((resolve, reject) => {
-            const data = JSON.stringify(message) + '\n';
-            this.stream.write(data, (err) => {
+            const payloadString = JSON.stringify(message);
+            const payloadBuf = Buffer.from(payloadString, 'utf8');
+            const headerBuf = Buffer.alloc(4);
+            headerBuf.writeUInt32BE(payloadBuf.length, 0);
+
+            this.stream.write(Buffer.concat([headerBuf, payloadBuf]), (err) => {
                 if (err) reject(err);
                 else resolve();
             });

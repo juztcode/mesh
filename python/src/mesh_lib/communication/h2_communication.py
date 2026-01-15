@@ -10,29 +10,41 @@ class H2Channel(Channel):
         self.protocol = protocol
         self.stream_id = stream_id
         self.protocol.ensure_stream_queue(stream_id)
+        self.buffer = b''
 
     async def send(self, message: Message):
-        data = json.dumps({
+        payload = json.dumps({
             "function_name": message.function_name,
             "payload": message.payload
         }).encode('utf-8')
-        # Simple length-prefixed framing or just raw write if we assume one message per "data chunk" logic (naive)
-        # For simplicity in this demo, sending raw JSON. 
-        # In real world, we'd need framing if multiple messages per stream direction.
-        # Let's send newline-delimited JSON for simplicity.
-        self.protocol.send_data(self.stream_id, data + b'\n')
+        length = len(payload)
+        header = length.to_bytes(4, byteorder='big')
+        self.protocol.send_data(self.stream_id, header + payload)
 
     async def receive(self) -> Message:
-        # Naive implementation: reads chunk, expects it to be line delimited
-        # In production this needs a buffer
-        data = await self.protocol.read_stream(self.stream_id)
-        if not data:
-            raise Exception("Stream closed")
+        # Read until we have at least 4 bytes for length
+        while len(self.buffer) < 4:
+            chunk = await self.protocol.read_stream(self.stream_id)
+            if not chunk:
+                if len(self.buffer) == 0:
+                    raise Exception("Stream closed")
+                raise Exception("Incomplete message received (header truncated)")
+            self.buffer += chunk
         
-        # Taking first line found (very simplistic)
+        length = int.from_bytes(self.buffer[:4], byteorder='big')
+        
+        # Read until we have the full message
+        while len(self.buffer) < 4 + length:
+            chunk = await self.protocol.read_stream(self.stream_id)
+            if not chunk:
+                raise Exception("Incomplete message received (payload truncated)")
+            self.buffer += chunk
+            
+        payload_data = self.buffer[4:4+length]
+        self.buffer = self.buffer[4+length:]
+        
         try:
-            line = data.split(b'\n')[0]
-            obj = json.loads(line)
+            obj = json.loads(payload_data.decode('utf-8'))
             return Message(**obj)
         except Exception as e:
             print(f"Decode error: {e}")
