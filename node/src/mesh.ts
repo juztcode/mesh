@@ -6,6 +6,11 @@ import { ConsistentHash } from './shared/hashing';
 
 export { MeshConfig, Node, Message, Channel };
 
+export interface ServiceHandlers {
+    onRequestChannel?: (channel: Channel) => void;
+    onRequestReply?: (msg: Message) => Promise<Message>;
+}
+
 export class Mesh {
     private config: MeshConfig;
     private discovery: RedisServiceDiscovery;
@@ -23,20 +28,41 @@ export class Mesh {
         await this.communication.start();
     }
 
-    public async registerService(serviceName: string, callback: (channel: Channel) => void) {
-        // Setup listener
-        this.communication.listenChannel(serviceName, callback);
+    public async registerService(serviceName: string, handlers: ServiceHandlers) {
+        // Setup listeners
+        if (handlers.onRequestChannel) {
+            this.communication.listenChannel(serviceName, handlers.onRequestChannel);
+        }
+        if (handlers.onRequestReply) {
+            this.communication.listenUnary(serviceName, handlers.onRequestReply);
+        }
 
         // Register with SD
         const node: Node = {
             id: this.nodeId,
             host: this.config.host,
-            port: this.config.port, // Ensure start() called first
+            port: this.config.port,
             service_name: serviceName
         };
 
         await this.discovery.registerService(node);
         console.log(`[Mesh] Registered service '${serviceName}' on ${node.host}:${node.port}`);
+    }
+
+    public async requestReply(serviceName: string, sessionId: string, message: Message): Promise<Message> {
+        const nodes = await this.discovery.getService(serviceName);
+        if (nodes.length === 0) {
+            throw new Error(`No nodes found for service '${serviceName}'`);
+        }
+
+        const ch = new ConsistentHash(nodes);
+        const targetNode = ch.getNode(sessionId);
+
+        if (!targetNode) {
+            throw new Error("Failed to map session to node");
+        }
+
+        return this.communication.sendUnary(targetNode, message);
     }
 
     public async requestChannel(serviceName: string, sessionId: string): Promise<Channel> {

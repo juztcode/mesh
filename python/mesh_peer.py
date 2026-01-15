@@ -69,7 +69,7 @@ async def main():
         
         logger.info("Connection handler finished.")
 
-    await mesh.register_service(MY_SERVICE_NAME, incoming_handler)
+    await mesh.register_service(MY_SERVICE_NAME, on_request_channel=incoming_handler)
     logger.info(f"Registered '{MY_SERVICE_NAME}' and waiting for connections...")
 
     # Register signal handlers

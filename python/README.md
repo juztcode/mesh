@@ -52,20 +52,25 @@ if __name__ == "__main__":
 Register a service name to handle incoming connections.
 
 ```python
-async def incoming_handler(channel):
+async def stream_handler(channel):
     print("Accepted connection")
     while True:
         try:
             msg = await channel.receive()
             print(f"Received: {msg.payload}")
-            
-            # Send reply
             response = Message(function_name="reply", payload="Got it!")
             await channel.send(response)
         except Exception:
             break
 
-await mesh.register_service("my-service-name", incoming_handler)
+async def unary_handler(msg):
+    print(f"Received Unary: {msg.payload}")
+    return Message(function_name="reply", payload="Got Unary!")
+
+await mesh.register_service("my-service-name", 
+    on_request_channel=stream_handler,
+    on_request_reply=unary_handler
+)
 ```
 
 ### 4. Connect to a Peer (Client)

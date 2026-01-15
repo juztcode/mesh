@@ -41,23 +41,24 @@ await mesh.start();
 Register a service name to handle incoming connections.
 
 ```typescript
-await mesh.registerService('my-service-name', async (channel) => {
-    console.log(`Accepted connection`);
-    
-    // Receive messages
-    while (true) {
-        try {
-            const msg = await channel.receive();
-            console.log('Received:', msg.payload);
-            
-            // Send reply
-            await channel.send({ 
-                function_name: 'reply', 
-                payload: 'Got it!' 
-            });
-        } catch (e) {
-            break; // Connection closed
+await mesh.registerService('my-service-name', {
+    // 1. Streaming Handler
+    onRequestChannel: async (channel) => {
+        console.log(`Accepted connection`);
+        while (true) {
+            try {
+                const msg = await channel.receive();
+                console.log('Received:', msg.payload);
+                await channel.send({ function_name: 'reply', payload: 'Got it!' });
+            } catch (e) {
+                break;
+            }
         }
+    },
+    // 2. Unary Handler (Request/Reply)
+    onRequestReply: async (msg) => {
+        console.log('Received Unary:', msg.payload);
+        return { function_name: 'reply', payload: 'Got Unary!' };
     }
 });
 ```

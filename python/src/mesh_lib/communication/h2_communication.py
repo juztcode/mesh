@@ -60,6 +60,7 @@ class H2Communication(ICommunication):
         self.config = config
         self.service_discovery = service_discovery
         self.listeners: Dict[str, Callable[[Channel], Awaitable[None]]] = {}
+        self.unary_listeners: Dict[str, Callable[[Message], Awaitable[Message]]] = {}
         self._server = None
 
     async def start(self):
@@ -83,30 +84,56 @@ class H2Communication(ICommunication):
         # Server runs in background loop
 
     def _on_server_stream(self, stream_id: int, headers: List, protocol: H2Protocol):
-        # Acknowledge stream with headers (Status 200)
-        protocol.send_headers(stream_id, [(':status', '200')])
-        
-        # Parse headers to find target service
+        # Parse headers
         service_name = None
+        path = None
         for k, v in headers:
             if k == b'x-service-name':
                 service_name = v.decode('utf-8')
-                break
+            elif k == b':path':
+                path = v.decode('utf-8')
         
-        # Wrap in channel
+        if path == '/unary':
+             self._handle_unary(stream_id, service_name, protocol)
+        else:
+             self._handle_channel(stream_id, service_name, protocol)
+
+    def _handle_unary(self, stream_id: int, service_name: str, protocol: H2Protocol):
+        # Acknowledge stream
+        protocol.send_headers(stream_id, [(':status', '200')])
+        
+        if service_name and service_name in self.unary_listeners:
+            async def process():
+                channel = H2Channel(protocol, stream_id)
+                try:
+                    msg = await channel.receive()
+                    response = await self.unary_listeners[service_name](msg)
+                    await channel.send(response)
+                except Exception as e:
+                    print(f"Unary error: {e}")
+                finally:
+                    await channel.close()
+            
+            asyncio.create_task(process())
+        else:
+            print(f"Warning: No unary listener for service {service_name or 'unknown'}")
+            protocol.send_data(stream_id, b'', end_stream=True)
+
+    def _handle_channel(self, stream_id: int, service_name: str, protocol: H2Protocol):
+        protocol.send_headers(stream_id, [(':status', '200')])
         channel = H2Channel(protocol, stream_id)
         
         if service_name and service_name in self.listeners:
              asyncio.create_task(self.listeners[service_name](channel))
         else:
              print(f"Warning: No listener for service {service_name or 'unknown'}")
-             # Should probably close stream or error?
-             # For now just let it hang or close
              pass
 
     def listen_channel(self, service_name: str, callback: Callable[[Channel], Awaitable[None]]):
         self.listeners[service_name] = callback
 
+    def listen_unary(self, service_name: str, callback: Callable[[Message], Awaitable[Message]]):
+        self.unary_listeners[service_name] = callback
 
     async def create_channel(self, service_name: str) -> Channel:
         # This generic method picks *any* node.
@@ -140,3 +167,31 @@ class H2Communication(ICommunication):
         ])
         
         return H2Channel(protocol, stream_id)
+
+    async def send_unary(self, node: Node, message: Message) -> Message:
+        loop = asyncio.get_running_loop()
+        try:
+             transport, protocol = await loop.create_connection(
+                 lambda: H2Protocol(is_client=True),
+                 node.host,
+                 node.port
+             )
+        except Exception as e:
+             raise Exception(f"Connection failed to {node.host}:{node.port} : {e}")
+
+        stream_id = protocol.conn.get_next_available_stream_id()
+        protocol.send_headers(stream_id, [
+            (':method', 'POST'),
+            (':scheme', 'http'),
+            (':path', '/unary'),
+            (':authority', f'{node.host}:{node.port}'),
+            ('x-service-name', node.service_name),
+        ])
+        
+        channel = H2Channel(protocol, stream_id)
+        try:
+            await channel.send(message)
+            return await channel.receive()
+        finally:
+            await channel.close()
+            transport.close()

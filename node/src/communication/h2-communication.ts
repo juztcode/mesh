@@ -91,6 +91,7 @@ export class H2Communication extends EventEmitter {
     private config: MeshConfig;
     private server?: http2.Http2Server;
     private channelListeners: { [service: string]: (channel: Channel) => void } = {};
+    private unaryListeners: { [service: string]: (msg: Message) => Promise<Message> } = {};
 
     constructor(config: MeshConfig) {
         super();
@@ -103,14 +104,45 @@ export class H2Communication extends EventEmitter {
 
             this.server.on('stream', (stream, headers) => {
                 const serviceName = headers['x-service-name'] as string;
-                if (serviceName && this.channelListeners[serviceName]) {
-                    stream.respond({ ':status': 200 });
-                    const channel = new H2Channel(stream);
-                    this.channelListeners[serviceName](channel);
+                const path = headers[':path'];
+
+                // Routing Logic
+                if (path === '/unary') {
+                    if (serviceName && this.unaryListeners[serviceName]) {
+                        stream.respond({ ':status': 200 });
+                        const channel = new H2Channel(stream);
+                        // Read request, handle, send response, close
+                        channel.receive().then(async (msg) => {
+                            try {
+                                const response = await this.unaryListeners[serviceName](msg);
+                                await channel.send(response);
+                                await channel.close();
+                            } catch (e) {
+                                console.error(`Error handling unary request: ${e}`);
+                                // Ideally send error response
+                                await channel.close();
+                            }
+                        }).catch(e => {
+                            console.error(`Error receiving unary request: ${e}`);
+                            channel.close();
+                        });
+
+                    } else {
+                        console.warn(`No unary listener for service: ${serviceName}`);
+                        stream.respond({ ':status': 404 });
+                        stream.end();
+                    }
                 } else {
-                    console.warn(`No listener for service: ${serviceName}`);
-                    stream.respond({ ':status': 404 });
-                    stream.end();
+                    // Default to /channel or check explicitly
+                    if (serviceName && this.channelListeners[serviceName]) {
+                        stream.respond({ ':status': 200 });
+                        const channel = new H2Channel(stream);
+                        this.channelListeners[serviceName](channel);
+                    } else {
+                        console.warn(`No listener for service: ${serviceName}`);
+                        stream.respond({ ':status': 404 });
+                        stream.end();
+                    }
                 }
             });
 
@@ -131,10 +163,13 @@ export class H2Communication extends EventEmitter {
         this.channelListeners[serviceName] = callback;
     }
 
+    public listenUnary(serviceName: string, callback: (msg: Message) => Promise<Message>) {
+        this.unaryListeners[serviceName] = callback;
+    }
+
     public async createChannelToNode(node: Node): Promise<Channel> {
         return new Promise((resolve, reject) => {
             const client = http2.connect(`http://${node.host}:${node.port}`);
-
             client.on('error', (err) => reject(err));
 
             const req = client.request({
@@ -145,6 +180,32 @@ export class H2Communication extends EventEmitter {
 
             const channel = new H2Channel(req);
             resolve(channel);
+        });
+    }
+
+    public async sendUnary(node: Node, message: Message): Promise<Message> {
+        return new Promise((resolve, reject) => {
+            const client = http2.connect(`http://${node.host}:${node.port}`);
+            client.on('error', (err) => reject(err));
+
+            const req = client.request({
+                ':method': 'POST',
+                ':path': '/unary',
+                'x-service-name': node.service_name
+            });
+
+            const channel = new H2Channel(req);
+            channel.send(message)
+                .then(() => channel.receive())
+                .then((response) => {
+                    resolve(response);
+                    return channel.close();
+                })
+                .then(() => client.close())
+                .catch(err => {
+                    reject(err);
+                    client.close();
+                });
         });
     }
 
