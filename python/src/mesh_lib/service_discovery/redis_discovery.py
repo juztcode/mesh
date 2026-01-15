@@ -15,7 +15,10 @@ class RedisServiceDiscovery(IServiceDiscovery):
             config (ServiceDiscoveryConfig): Configuration object.
         """
         self.config = config
-        self.redis_client = redis.Redis.from_url(config.redis_config.get("url"))
+        if config.redis_config.get("url"):
+            self.redis_client = redis.Redis.from_url(config.redis_config.get("url"))
+        else:
+            self.redis_client = redis.Redis(**config.redis_config)
         self._stop_event = threading.Event()
 
     def register_service(self, node: Node):
