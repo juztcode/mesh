@@ -1,10 +1,9 @@
 import pytest
-import time
-import socket
+import asyncio
 from unittest.mock import MagicMock
-from mesh_lib.communication import SocketCommunication
-from mesh_lib.types import ServiceConfig, Message, Node
-from mesh_lib.service_discovery.abstract import IServiceDiscovery
+from mesh_lib.communication import H2Communication
+from mesh_lib.abstract import Channel, IServiceDiscovery
+from mesh_lib.shared.types import MeshConfig, ServiceDiscoveryConfig, Message, Node
 
 class MockServiceDiscovery(IServiceDiscovery):
     def __init__(self, nodes_map):
@@ -17,52 +16,58 @@ class MockServiceDiscovery(IServiceDiscovery):
         return self.nodes_map.get(service_name, [])
 
 def get_free_port():
+    import socket
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    s.bind(('', 0))
+    s.bind(('localhost', 0))
     port = s.getsockname()[1]
     s.close()
     return port
 
-def test_socket_communication_integration():
-    # Setup
+@pytest.mark.asyncio
+async def test_h2_communication_full_duplex():
     port = get_free_port()
     host = "localhost"
-    service_name = "test-socket-service"
+    service_name = "test-h2-service"
     node = Node(id="node-1", host=host, port=port, service_name=service_name)
     
-    # Mock Discovery to return our own node
     discovery = MockServiceDiscovery({service_name: [node]})
+    config = MeshConfig(
+        service_discovery=ServiceDiscoveryConfig(redis_config={}),
+        host=host,
+        port=port
+    )
     
-    config = ServiceConfig()
-    comm = SocketCommunication(config, discovery)
+    # Server Setup
+    server_comm = H2Communication(config, discovery)
     
-    # Capture received messages
-    received = []
-    def callback(msg):
-        received.append(msg)
+    # Client Setup
+    client_comm = H2Communication(config, discovery)
+
+    # Server Logic: Echo back
+    async def server_handler(channel: Channel):
+        msg = await channel.receive()
+        # Echo
+        response = Message(function_name="echo", payload=msg.payload)
+        await channel.send(response)
         
-    comm.register_listener(service_name, callback)
+    server_comm.listen_channel(service_name, server_handler)
+    await server_comm.start()
     
-    # Start Server
-    comm.start_listening(node)
+    # Update node port if it was 0
+    node.port = server_comm.config.port
+    await asyncio.sleep(0.1)
+
+    # Client Logic
+    channel = await client_comm.create_channel(service_name)
+    request = Message(function_name="hello", payload="world")
     
-    # Allow server to start
-    time.sleep(0.5)
+    await channel.send(request)
+    response = await channel.receive()
     
-    # Send Message
-    msg = Message(service_name=service_name, function_name="test_func", payload={"foo": "bar"})
-    comm.send(msg)
+    assert response.payload == "world"
+    assert response.function_name == "echo"
     
-    # Wait for processing
-    time.sleep(0.5)
-    
-    assert len(received) == 1
-    assert received[0].service_name == service_name
-    assert received[0].payload == {"foo": "bar"}
-    
-    # Verify persistence (check internal cache)
-    key = f"{host}:{port}"
-    assert key in comm._connections
-    
-    # Cleanup (not strictly necessary for test, but good practice)
-    # comm._server.shutdown() # Ideally we'd have a stop method
+    # Cleanup
+    if server_comm._server:
+        server_comm._server.close()
+        await server_comm._server.wait_closed()

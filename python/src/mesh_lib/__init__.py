@@ -1,3 +1,1 @@
-def hello() -> str:
-    """Returns a greeting message."""
-    return "Hello from mesh-lib!"
+from mesh_lib.mesh import Mesh

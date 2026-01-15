@@ -1,16 +1,16 @@
 import pytest
 from unittest.mock import MagicMock, patch
 from mesh_lib.service_discovery import RedisServiceDiscovery
-from mesh_lib.types import ServiceConfig, Node
+from mesh_lib.shared.types import ServiceDiscoveryConfig, Node
 
 @pytest.fixture
 def mock_redis():
-    with patch("mesh_lib.service_discovery.redis.Redis") as mock:
+    with patch("mesh_lib.service_discovery.redis_discovery.redis.Redis") as mock:
         yield mock
 
 def test_service_discovery_init(mock_redis):
     redis_url = "redis://localhost:6379/0"
-    config = ServiceConfig(redis_config={"url": redis_url})
+    config = ServiceDiscoveryConfig(redis_config={"url": redis_url})
     
     sd = RedisServiceDiscovery(config)
     
@@ -18,7 +18,7 @@ def test_service_discovery_init(mock_redis):
     mock_redis.from_url.assert_called_with(redis_url)
 
 def test_service_registration(mock_redis):
-    config = ServiceConfig(redis_config={"url": "redis://mock"})
+    config = ServiceDiscoveryConfig(redis_config={"url": "redis://mock"})
     
     # Mock the Redis client instance
     client_instance = MagicMock()
@@ -38,7 +38,7 @@ def test_service_registration(mock_redis):
     assert kwargs["ex"] == config.heartbeat_interval * config.heartbeat_threshold
 
 def test_get_service(mock_redis):
-    config = ServiceConfig(redis_config={"url": "redis://mock"})
+    config = ServiceDiscoveryConfig(redis_config={"url": "redis://mock"})
     client_instance = MagicMock()
     mock_redis.from_url.return_value = client_instance
     
