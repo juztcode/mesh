@@ -75,8 +75,21 @@ async function main() {
         }
     }, 2000);
 
-    // Keep process alive
-    await new Promise(() => { });
+    // Keep process alive and handle signals
+    console.log("[Node] Running... Press Ctrl+C to stop");
+
+    // Create a promise that never resolves (unless signal received)
+    await new Promise<void>((resolve) => {
+        const handler = async (signal: string) => {
+            console.log(`\n[Node] Received ${signal}. Shutting down...`);
+            await mesh.close();
+            console.log("[Node] Mesh closed.");
+            process.exit(0);
+        };
+
+        process.on('SIGINT', () => handler('SIGINT'));
+        process.on('SIGTERM', () => handler('SIGTERM'));
+    });
 }
 
 main().catch(console.error);

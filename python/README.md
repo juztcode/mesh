@@ -1,19 +1,84 @@
-# Mesh Lib
+# Mesh Lib (Python)
 
-This is a shared Python library for the mesh project.
+Python implementation of the Mesh communication library.
 
 ## Installation
 
-You can install this package locally using pip:
+Install via pip (assuming local wheel or published package):
 
 ```bash
-pip install -e .
+pip install marketrix-mesh
 ```
 
 ## Usage
 
-```python
-import mesh_lib
+### 1. Configuration
+Define your Redis connection and service details.
 
-print(mesh_lib.hello())
+```python
+from mesh_lib import Mesh
+from mesh_lib.shared.types import MeshConfig, ServiceDiscoveryConfig, Message
+
+config = MeshConfig(
+    service_discovery=ServiceDiscoveryConfig(
+        redis_config={"host": "localhost", "port": 6379},
+        heartbeat_interval=2,
+        heartbeat_threshold=3
+    ),
+    host="127.0.0.1", # Your local IP/Host
+    port=0 # 0 for random available port
+)
+```
+
+### 2. Start Mesh
+Initialize and start the mesh node.
+
+```python
+import asyncio
+
+async def main():
+    mesh = Mesh(config)
+    await mesh.start()
+    
+    # ... your application logic ...
+    
+    await mesh.close()
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+### 3. Register a Service (Server)
+Register a service name to handle incoming connections.
+
+```python
+async def incoming_handler(channel):
+    print("Accepted connection")
+    while True:
+        try:
+            msg = await channel.receive()
+            print(f"Received: {msg.payload}")
+            
+            # Send reply
+            response = Message(function_name="reply", payload="Got it!")
+            await channel.send(response)
+        except Exception:
+            break
+
+await mesh.register_service("my-service-name", incoming_handler)
+```
+
+### 4. Connect to a Peer (Client)
+Discover and connect to another service.
+
+```python
+channel = await mesh.request_channel("target-service-name", "session-id-123")
+
+out_msg = Message(function_name="greet", payload="Hello World")
+await channel.send(out_msg)
+
+reply = await channel.receive()
+print(f"Reply: {reply.payload}")
+
+await channel.close()
 ```

@@ -1,0 +1,87 @@
+# Mesh Lib (Node.js)
+
+Node.js implementation of the Mesh communication library.
+
+## Installation
+
+Install via npm (assuming local tarball or published package):
+
+```bash
+npm install @marketrix/mesh
+```
+
+## Usage
+
+### 1. Configuration
+Define your Redis connection and service details.
+
+```typescript
+import { Mesh, MeshConfig } from '@marketrix/mesh';
+
+const config: MeshConfig = {
+    service_discovery: {
+        redis_config: { host: 'localhost', port: 6379 },
+        heartbeat_interval: 2,
+        heartbeat_threshold: 3
+    },
+    host: '127.0.0.1', // Your local IP/Host
+    port: 0 // 0 for random available port
+};
+```
+
+### 2. Start Mesh
+Initialize and start the mesh node.
+
+```typescript
+const mesh = new Mesh(config);
+await mesh.start();
+```
+
+### 3. Register a Service (Server)
+Register a service name to handle incoming connections.
+
+```typescript
+await mesh.registerService('my-service-name', async (channel) => {
+    console.log(`Accepted connection`);
+    
+    // Receive messages
+    while (true) {
+        try {
+            const msg = await channel.receive();
+            console.log('Received:', msg.payload);
+            
+            // Send reply
+            await channel.send({ 
+                function_name: 'reply', 
+                payload: 'Got it!' 
+            });
+        } catch (e) {
+            break; // Connection closed
+        }
+    }
+});
+```
+
+### 4. Connect to a Peer (Client)
+Discover and connect to another service.
+
+```typescript
+const channel = await mesh.requestChannel('target-service-name', 'session-id-123');
+
+await channel.send({ 
+    function_name: 'greet', 
+    payload: 'Hello World' 
+});
+
+const reply = await channel.receive();
+console.log('Reply:', reply.payload);
+
+await channel.close();
+```
+
+### 5. Graceful Shutdown
+Remember to close the mesh connection when your application exits.
+
+```typescript
+await mesh.close();
+```

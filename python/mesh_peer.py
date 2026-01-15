@@ -72,16 +72,47 @@ async def main():
     await mesh.register_service(MY_SERVICE_NAME, incoming_handler)
     logger.info(f"Registered '{MY_SERVICE_NAME}' and waiting for connections...")
 
+    # Register signal handlers
+    loop = asyncio.get_running_loop()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        loop.add_signal_handler(sig, lambda: asyncio.create_task(shutdown(sig, loop)))
+        
+    async def shutdown(sig, loop):
+        logger.info(f"Received exit signal {sig.name}...")
+        # Cancel the main future to trigger cleanup in finally block
+        # We need to find the main task. Since we are in main(), we can just raise CancelledError or set a flag?
+        # Better: use an Event.
+        # But our main() is waiting on asyncio.Future().
+        # Let's just use a global event or pass it.
+        # Simpler approach for this script:
+        # We can just cancel all tasks.
+        tasks = [t for t in asyncio.all_tasks() if t is not asyncio.current_task()]
+        [task.cancel() for task in tasks]
+        logger.info(f"Cancelling {len(tasks)} outstanding tasks")
+
     # 4. Keep Alive
     try:
         await asyncio.Future()
     except asyncio.CancelledError:
-        pass
+        logger.info("Main task cancelled")
     finally:
         await mesh.close()
+        logger.info("Mesh closed")
+
+import signal
+
 
 if __name__ == "__main__":
+    loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(loop)
+    
+    # We need to run main() but also handle signals
+    # Ideally main() returns the mesh instance or we structure it differently.
+    # For this script, let's keep it simple: main() handles the loop itself.
+    
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
+        # main() already has try/except for KeyboardInterrupt relying on asyncio.run behavior
         pass
+
