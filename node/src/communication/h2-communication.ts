@@ -7,14 +7,17 @@ export interface Channel {
     send(message: Message): Promise<void>;
     receive(): Promise<Message>;
     close(): Promise<void>;
+    onClose(handler: () => void): void;
 }
 
 export class H2Channel implements Channel {
     private stream: http2.ClientHttp2Stream | http2.ServerHttp2Stream;
     // We need a queue for received messages because receive() calls might not align with data events
     private receiveQueue: Message[] = [];
-    private receiveResolvers: ((msg: Message) => void)[] = [];
+    private receiveResolvers: Array<{ resolve: (msg: Message) => void, reject: (err: Error) => void }> = [];
     private buffer: Buffer = Buffer.alloc(0);
+    private isClosed: boolean = false;
+    private closeHandlers: (() => void)[] = [];
 
     constructor(stream: http2.ClientHttp2Stream | http2.ServerHttp2Stream) {
         this.stream = stream;
@@ -22,11 +25,33 @@ export class H2Channel implements Channel {
         // stream.setEncoding('utf8'); 
         stream.on('data', (chunk: Buffer) => this._onData(chunk));
         stream.on('end', () => {
-            // Handle close?
+            this._handleClose();
+        });
+        stream.on('close', () => {
+            this._handleClose();
+        });
+        stream.on('error', (err) => {
+            console.error("Stream error", err);
+            this._handleClose(err);
         });
     }
 
+    private _handleClose(error?: Error) {
+        if (this.isClosed) return;
+        this.isClosed = true;
+
+        // Reject all pending receives
+        while (this.receiveResolvers.length > 0) {
+            const { reject } = this.receiveResolvers.shift()!;
+            reject(error || new Error("Channel closed"));
+        }
+
+        // Notify listeners
+        this.closeHandlers.forEach(handler => handler());
+    }
+
     private _onData(chunk: Buffer) {
+        if (this.isClosed) return;
         this.buffer = Buffer.concat([this.buffer, chunk]);
 
         while (this.buffer.length >= 4) {
@@ -50,14 +75,17 @@ export class H2Channel implements Channel {
 
     private _pushMessage(msg: Message) {
         if (this.receiveResolvers.length > 0) {
-            const resolve = this.receiveResolvers.shift();
-            resolve?.(msg);
+            const { resolve } = this.receiveResolvers.shift()!;
+            resolve(msg);
         } else {
             this.receiveQueue.push(msg);
         }
     }
 
     public async send(message: Message): Promise<void> {
+        if (this.isClosed) {
+            throw new Error("Channel closed");
+        }
         return new Promise((resolve, reject) => {
             const payloadString = JSON.stringify(message);
             const payloadBuf = Buffer.from(payloadString, 'utf8');
@@ -75,15 +103,27 @@ export class H2Channel implements Channel {
         if (this.receiveQueue.length > 0) {
             return this.receiveQueue.shift()!;
         }
-        return new Promise((resolve) => {
-            this.receiveResolvers.push(resolve);
+        if (this.isClosed) {
+            throw new Error("Channel closed");
+        }
+        return new Promise((resolve, reject) => {
+            this.receiveResolvers.push({ resolve, reject });
         });
     }
 
     public async close(): Promise<void> {
+        if (this.isClosed) return;
         return new Promise((resolve) => {
             this.stream.end(() => resolve());
         });
+    }
+
+    public onClose(handler: () => void): void {
+        if (this.isClosed) {
+            handler();
+        } else {
+            this.closeHandlers.push(handler);
+        }
     }
 }
 
