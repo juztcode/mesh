@@ -6,6 +6,8 @@ Python implementation of the Mesh communication library.
 
 ## Installation
 
+## Installation
+
 Install via **GitHub Packages** (PyPI Registry):
 
 1.  Create or update your `pip.conf` (e.g., `~/.pip/pip.conf` or inside your virtualenv) with the following content.
@@ -13,7 +15,7 @@ Install via **GitHub Packages** (PyPI Registry):
 
     ```ini
     [global]
-    extra-index-url = https://YOUR_GITHUB_TOKEN@pypi.pkg.github.com/Marketrix-ai/simple/
+    extra-index-url = https://YOUR_GITHUB_TOKEN@pypi.pkg.github.com/marketrix-ai/simple/
     ```
 
     *Note: Putting tokens in files can be a security risk. Ensure appropriate file permissions (`chmod 600`).*
