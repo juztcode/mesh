@@ -79,10 +79,10 @@ jobs:
         run: python -m build
         working-directory: ./python
 
-      - name: Upload Release Assets
-        if: github.event_name == 'release'
-        uses: softprops/action-gh-release@v1
-        with:
-          files: |
-            python/dist/*.whl
-            python/dist/*.tar.gz
+      - name: Publish to GitHub Packages
+        run: |
+          python -m twine upload dist/* \
+            --repository-url https://pypi.pkg.github.com/Marketrix-ai/ \
+            --username ${{ github.actor }} \
+            --password ${{ secrets.GITHUB_TOKEN }}
+        working-directory: ./python

@@ -92,6 +92,10 @@ You should see a rapid stream of logs in **BOTH** terminals.
 
 
 
+## Installation
+- **Node.js**: See [node/README.md](node/README.md)
+- **Python**: See [python/README.md](python/README.md)
+
 ## Implementing New Clients
 
 If you wish to implement a Mesh client in a new language (e.g., Go, Rust, Java), please refer to the [Protocol Specification](PROTOCOL.md). This document details the Redis keyspace, HTTP/2 handshake, and message framing requirements.
