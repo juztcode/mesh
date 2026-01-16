@@ -4,11 +4,17 @@ Node.js implementation of the Mesh communication library.
 
 ## Installation
 
-Install via npm (assuming local tarball or published package):
+Install via **GitHub Packages**:
 
-```bash
-npm install @marketrix/mesh
-```
+1.  Create a `.npmrc` file in your project root with the following content. This allows you to use the `GITHUB_TOKEN` environment variable:
+    ```ini
+    @marketrix-ai:registry=https://npm.pkg.github.com
+    //npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
+    ```
+2.  Install the package:
+    ```bash
+    npm install @marketrix-ai/mesh
+    ```
 
 ## Usage
 

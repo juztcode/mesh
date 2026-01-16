@@ -4,11 +4,15 @@ Python implementation of the Mesh communication library.
 
 ## Installation
 
-Install via pip (assuming local wheel or published package):
+Install via **GitHub Releases** (as GitHub Packages does not support a generic PyPI registry):
 
-```bash
-pip install marketrix-mesh
-```
+1.  Go to the [Releases page](../../releases) of this repository.
+2.  Copy the link to the latest `.whl` file (e.g., `marketrix_ai_mesh-0.0.0-py3-none-any.whl` - check the actual version).
+3.  Install directly via pip:
+    ```bash
+    pip install https://github.com/Marketrix-ai/mesh/releases/download/v0.1.0/marketrix_ai_mesh-0.1.0-py3-none-any.whl
+    ```
+    *(Note: Replace `v0.1.0` in the URL with the actual version you want to install).
 
 ## Usage
 

@@ -1,6 +1,6 @@
 {
-  "name": "@marketrix/mesh",
-  "version": "0.1.0",
+  "name": "@marketrix-ai/mesh",
+  "version": "0.0.0",
   "description": "Node.js implementation of Mesh library",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -17,7 +17,7 @@
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
-  "author": "",
+  "author": "Randil <randil.fernando.rf@gmail.com>",
   "license": "ISC",
   "files": [
     "dist"

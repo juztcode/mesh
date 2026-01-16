@@ -10,6 +10,7 @@ permissions:
   packages: write
 
 jobs:
+jobs:
   publish-node:
     runs-on: ubuntu-latest
     permissions:
@@ -23,7 +24,15 @@ jobs:
         with:
           node-version: '20.x'
           registry-url: 'https://npm.pkg.github.com'
-          scope: '@marketrix'
+          scope: '@marketrix-ai'
+
+      - name: Update Version
+        run: |
+          # Extract version from tag (e.g. v1.0.0 -> 1.0.0)
+          VERSION=${GITHUB_REF#refs/tags/v}
+          echo "Setting version to $VERSION"
+          npm version $VERSION --no-git-tag-version
+        working-directory: ./node
 
       - name: Install dependencies
         run: npm ci
@@ -54,7 +63,18 @@ jobs:
       - name: Install build dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install build
+          pip install build toml
+
+      - name: Update Version
+        run: |
+          # Extract version from tag (e.g. v1.0.0 -> 1.0.0)
+          VERSION=${GITHUB_REF#refs/tags/v}
+          echo "Setting version to $VERSION"
+          
+          # Patch pyproject.toml
+          # Using python one-liner to edit toml since no simple cli tool might be present
+          python -c "import toml; d=toml.load('pyproject.toml'); d['project']['version']='$VERSION'; toml.dump(d, open('pyproject.toml','w'))"
+        working-directory: ./python
 
       - name: Build Python Package
         run: python -m build

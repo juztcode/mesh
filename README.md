@@ -90,26 +90,7 @@ You should see a rapid stream of logs in **BOTH** terminals.
 ...
 ```
 
-## Packaging for Distribution
 
-You can package these libraries to be used as dependencies in other projects.
-
-### Node.js Package
-```bash
-cd node
-npm run build
-npm pack
-```
-This will create a `.tgz` file in the `node` directory.
-
-### Python Package
-```bash
-cd python
-# Install build tool if not present
-pip install build
-python -m build
-```
-This will create `dist/marketrix_mesh-0.1.0-py3-none-any.whl` and a source tarball.
 
 ## Implementing New Clients
 
