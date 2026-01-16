@@ -10,7 +10,6 @@ permissions:
   packages: write
 
 jobs:
-jobs:
   publish-node:
     runs-on: ubuntu-latest
     permissions:
