@@ -4,26 +4,17 @@ Python implementation of the Mesh communication library.
 
 ## Installation
 
-## Installation
+Since this is a **private repository**, you must provide authentication (Personal Access Token) to install the package.
 
-## Installation
+Install using `pip` with the authenticated Git protocol:
 
-Install via **GitHub Packages** (PyPI Registry):
+```bash
+pip install "git+https://${GITHUB_TOKEN}@github.com/Marketrix-ai/mesh.git#subdirectory=python"
+```
 
-1.  Create or update your `pip.conf` (e.g., `~/.pip/pip.conf` or inside your virtualenv) with the following content.
-    Replace `YOUR_GITHUB_TOKEN` with a Personal Access Token with `read:packages` scope.
-
-    ```ini
-    [global]
-    extra-index-url = https://YOUR_GITHUB_TOKEN@pypi.pkg.github.com/marketrix-ai/simple/
-    ```
-
-    *Note: Putting tokens in files can be a security risk. Ensure appropriate file permissions (`chmod 600`).*
-
-2.  Install the package:
-    ```bash
-    pip install marketrix-ai-mesh
-    ```
+**Requirements:**
+1. Generate a Personal Access Token (PAT) with `repo` scope.
+2. Export it in your environment: `export GITHUB_TOKEN=your_token_here`
 
 ## Usage
 
