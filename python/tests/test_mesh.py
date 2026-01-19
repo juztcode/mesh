@@ -3,7 +3,7 @@ import asyncio
 from unittest.mock import MagicMock
 from mesh_lib import Mesh
 from mesh_lib.shared import ConsistentHash
-from mesh_lib.abstract import Channel
+from mesh_lib.abstract import IChannel
 from mesh_lib.shared import Node, Message, MeshConfig, ServiceDiscoveryConfig
 
 class MockServiceDiscoveryModule:
@@ -65,8 +65,8 @@ async def test_mesh_integration(mock_redis_sd):
     await mesh1.start()
     await mesh2.start()
     
-    await mesh1.register_service(service_name, handler1)
-    await mesh2.register_service(service_name, handler2)
+    await mesh1.register_service(service_name, {"on_request_channel": handler1})
+    await mesh2.register_service(service_name, {"on_request_channel": handler2})
     
     # Wait for binding
     await asyncio.sleep(0.1)
@@ -101,12 +101,17 @@ async def test_mesh_integration(mock_redis_sd):
     # Re-patch with shared storage
     import mesh_lib.mesh
     mesh_lib.mesh.RedisServiceDiscovery = SharedMockSD
+    
+    # Update instances to use the shared mock
+    mesh1.service_discovery = SharedMockSD(None)
+    mesh2.service_discovery = SharedMockSD(None)
+    client_mesh.service_discovery = SharedMockSD(None)
 
     # Re-register (since we swapped the class, previous registers might be lost or we just restart flow)
     # Actually simpler to just restart flow with correct mock
     
-    await mesh1.register_service(service_name)
-    await mesh2.register_service(service_name)
+    await mesh1.register_service(service_name, {})
+    await mesh2.register_service(service_name, {})
     
     # Verify SD
     nodes = SharedMockSD(None).get_service(service_name)
@@ -122,7 +127,7 @@ async def test_mesh_integration(mock_redis_sd):
     expected_node_a = ch.get_node(session_id_a)
     expected_node_b = ch.get_node(session_id_b)
     
-    channel_a = await client_mesh.request_channel(service_name, session_id_a)
+    channel_a = await client_mesh.service(service_name).request_channel(session_id_a)
     await channel_a.send(Message(function_name="calc", payload="A"))
     resp_a = await channel_a.receive()
     
@@ -134,7 +139,7 @@ async def test_mesh_integration(mock_redis_sd):
     
     print(f"Resp A: {resp_a.payload}")
     
-    channel_b = await client_mesh.request_channel(service_name, session_id_b)
+    channel_b = await client_mesh.service(service_name).request_channel(session_id_b)
     await channel_b.send(Message(function_name="calc", payload="B"))
     resp_b = await channel_b.receive()
     

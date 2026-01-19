@@ -3,14 +3,11 @@ import { EventEmitter } from 'events';
 import { Node, MeshConfig, Message } from '../shared/types';
 import { URL } from 'url';
 
-export interface Channel {
-    send(message: Message): Promise<void>;
-    receive(): Promise<Message>;
-    close(): Promise<void>;
-    onClose(handler: () => void): void;
-}
+import { IChannel, ICommunication } from '../abstract';
 
-export class H2Channel implements Channel {
+// Local Channel interface removed, using abstract one.
+
+export class H2Channel implements IChannel {
     private stream: http2.ClientHttp2Stream | http2.ServerHttp2Stream;
     // We need a queue for received messages because receive() calls might not align with data events
     private receiveQueue: Message[] = [];
@@ -127,10 +124,10 @@ export class H2Channel implements Channel {
     }
 }
 
-export class H2Communication extends EventEmitter {
+export class H2Communication extends EventEmitter implements ICommunication {
     private config: MeshConfig;
     private server?: http2.Http2Server;
-    private channelListeners: { [service: string]: (channel: Channel) => void } = {};
+    private channelListeners: { [service: string]: (channel: IChannel) => void } = {};
     private unaryListeners: { [service: string]: (msg: Message) => Promise<Message> } = {};
 
     constructor(config: MeshConfig) {
@@ -199,7 +196,7 @@ export class H2Communication extends EventEmitter {
         });
     }
 
-    public listenChannel(serviceName: string, callback: (channel: Channel) => void) {
+    public listenChannel(serviceName: string, callback: (channel: IChannel) => void) {
         this.channelListeners[serviceName] = callback;
     }
 
@@ -207,7 +204,7 @@ export class H2Communication extends EventEmitter {
         this.unaryListeners[serviceName] = callback;
     }
 
-    public async createChannelToNode(node: Node): Promise<Channel> {
+    public async createChannelToNode(node: Node): Promise<IChannel> {
         return new Promise((resolve, reject) => {
             const client = http2.connect(`http://${node.host}:${node.port}`);
             client.on('error', (err) => reject(err));

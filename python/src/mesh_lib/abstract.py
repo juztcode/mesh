@@ -1,8 +1,50 @@
 from abc import ABC, abstractmethod
-from typing import Callable, Awaitable, List
+from typing import Callable, Awaitable, List, Optional, Any, TypedDict
 from mesh_lib.shared.types import Message, Node
 
-class Channel(ABC):
+class IServiceHandlers(TypedDict, total=False):
+    on_request_channel: Optional[Callable[['IChannel'], Awaitable[None]]]
+    on_request_reply: Optional[Callable[[Message], Awaitable[Message]]]
+
+class IServiceClient(ABC):
+    @abstractmethod
+    async def request_reply(self, session_id: str, message: Message) -> Message:
+        pass
+
+    @abstractmethod
+    async def request_channel(self, session_id: str) -> 'IChannel':
+        pass
+
+class ITopic(ABC):
+    @abstractmethod
+    async def publish(self, message: any):
+        """
+        Publish a message to the topic.
+        """
+        pass
+
+    @abstractmethod
+    async def subscribe(self, handler: Callable[[any], None]):
+        """
+        Subscribe to messages on the topic.
+        """
+        pass
+
+    @abstractmethod
+    async def unsubscribe(self, handler: Optional[Callable[[any], None]] = None):
+        """
+        Unsubscribe from the topic.
+        """
+        pass
+
+    @abstractmethod
+    async def close(self):
+        """
+        Close the topic subscription/publisher.
+        """
+        pass
+
+class IChannel(ABC):
     @abstractmethod
     async def send(self, message: Message):
         """
@@ -26,17 +68,17 @@ class Channel(ABC):
 
 class ICommunication(ABC):
     @abstractmethod
-    async def create_channel(self, service_name: str) -> Channel:
+    async def create_channel(self, service_name: str) -> IChannel:
         """
         Open a new channel to a service.
         """
         pass
 
     @abstractmethod
-    def listen_channel(self, service_name: str, callback: Callable[[Channel], Awaitable[None]]):
+    def listen_channel(self, service_name: str, callback: Callable[[IChannel], Awaitable[None]]):
         """
         Register a callback to handle incoming channels for a service.
-        The callback receives a Channel object to read/write messages.
+        The callback receives a IChannel object to read/write messages.
         """
         pass
 
@@ -80,16 +122,23 @@ class IMesh(ABC):
         pass
 
     @abstractmethod
-    async def register_service(self, service_name: str, callback: Callable[[Channel], Awaitable[None]]):
+    async def register_service(self, service_name: str, handlers: IServiceHandlers):
         """
-        Register a service provider with a handler callback.
+        Register a service provider with handlers.
         """
         pass
 
     @abstractmethod
-    async def request_channel(self, service_name: str, session_id: str) -> Channel:
+    def service(self, service_name: str) -> IServiceClient:
         """
-        Request a communication channel to a service instance based on session ID.
+        Get a client for a specific service.
+        """
+        pass
+
+    @abstractmethod
+    def topic(self, topic_name: str) -> ITopic:
+        """
+        Get a topic wrapper for pub/sub.
         """
         pass
 

@@ -3,9 +3,9 @@ import json
 from typing import Callable, Awaitable, Dict, List
 from mesh_lib.shared.types import Message, MeshConfig, Node
 from mesh_lib.communication.h2_protocol import H2Protocol
-from mesh_lib.abstract import ICommunication, Channel, IServiceDiscovery
+from mesh_lib.abstract import ICommunication, IChannel, IServiceDiscovery
 
-class H2Channel(Channel):
+class H2Channel(IChannel):
     def __init__(self, protocol: H2Protocol, stream_id: int):
         self.protocol = protocol
         self.stream_id = stream_id
@@ -59,7 +59,7 @@ class H2Communication(ICommunication):
     def __init__(self, config: MeshConfig, service_discovery: IServiceDiscovery):
         self.config = config
         self.service_discovery = service_discovery
-        self.listeners: Dict[str, Callable[[Channel], Awaitable[None]]] = {}
+        self.listeners: Dict[str, Callable[[IChannel], Awaitable[None]]] = {}
         self.unary_listeners: Dict[str, Callable[[Message], Awaitable[Message]]] = {}
         self._server = None
 
@@ -129,13 +129,13 @@ class H2Communication(ICommunication):
              print(f"Warning: No listener for service {service_name or 'unknown'}")
              pass
 
-    def listen_channel(self, service_name: str, callback: Callable[[Channel], Awaitable[None]]):
+    def listen_channel(self, service_name: str, callback: Callable[[IChannel], Awaitable[None]]):
         self.listeners[service_name] = callback
 
     def listen_unary(self, service_name: str, callback: Callable[[Message], Awaitable[Message]]):
         self.unary_listeners[service_name] = callback
 
-    async def create_channel(self, service_name: str) -> Channel:
+    async def create_channel(self, service_name: str) -> IChannel:
         # This generic method picks *any* node.
         # But Mesh wants to pick specific node.
         nodes = self.service_discovery.get_service(service_name)
@@ -143,7 +143,7 @@ class H2Communication(ICommunication):
              raise Exception(f"Service {service_name} not found")
         return await self.create_channel_to_node(nodes[0])
 
-    async def create_channel_to_node(self, node: Node) -> Channel:
+    async def create_channel_to_node(self, node: Node) -> IChannel:
         loop = asyncio.get_running_loop()
         
         # Connect

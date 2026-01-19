@@ -1,4 +1,4 @@
-import { Mesh, MeshConfig, Channel } from './src/mesh';
+import { Mesh, MeshConfig, IChannel } from './src/mesh';
 
 const MY_SERVICE_NAME = "node-peer";
 const PEER_SERVICE_NAME = "python-peer";
@@ -22,7 +22,7 @@ async function main() {
 
     // 3. Register Local Service (Just to be a good citizen, though we mainly act as client here for this test layout)
     await mesh.registerService(MY_SERVICE_NAME, {
-        onRequestChannel: async (channel: Channel) => {
+        onRequestChannel: async (channel: IChannel) => {
             console.log(`[Node] Accepted inbound connection (Unexpected for this test flow, but handling...)`);
             channel.close();
         }
@@ -37,7 +37,7 @@ async function main() {
                 const sessionId = `node-sess-${Math.floor(Math.random() * 1000)}`;
                 console.log(`[Node] Connecting to '${PEER_SERVICE_NAME}'...`);
 
-                const channel = await mesh.requestChannel(PEER_SERVICE_NAME, sessionId);
+                const channel = await mesh.service(PEER_SERVICE_NAME).requestChannel(sessionId);
                 console.log(`[Node] Connected to '${PEER_SERVICE_NAME}'!`);
 
                 // Start Parallel Loops

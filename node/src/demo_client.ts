@@ -22,7 +22,7 @@ async function main() {
         const sessionId = "session-" + Math.random().toString(36).substring(7);
         console.log(`Requesting channel for session: ${sessionId}`);
 
-        const channel = await mesh.requestChannel("echo-service", sessionId);
+        const channel = await mesh.service("echo-service").requestChannel(sessionId);
 
         console.log("Channel created! Sending 'Hello from Node'");
         await channel.send({ function_name: "greet", payload: "Hello from Node" });

@@ -1,26 +1,36 @@
 import { v4 as uuidv4 } from 'uuid';
 import { MeshConfig, Node, Message } from './shared/types';
 import { RedisServiceDiscovery } from './discovery/redis-discovery';
-import { H2Communication, Channel } from './communication/h2-communication';
-import { ConsistentHash } from './shared/hashing';
+import { H2Communication } from './communication/h2-communication';
+import { ServiceClient } from './service-client';
+import { IMesh, IServiceClient, ITopic, IServiceHandlers, IChannel } from './abstract';
+import { RedisPubSub, Topic } from './communication/pubsub';
 
-export { MeshConfig, Node, Message, Channel };
+export { MeshConfig, Node, Message, IChannel, IServiceHandlers, IChannel as Channel, IServiceHandlers as ServiceHandlers, Topic }; // Export both for compat
+// User asked to standardize naming. I'll export renamed IChannel and IServiceHandlers.
+// IF old code relies on Channel/ServiceHandlers export from Mesh, I should alias them or update consumer code.
+// Given "standardize abstraction", ideally I use IChannel everywhere.
+// But mesh_peer.ts might be using Channel.
+// I will export IChannel and IServiceHandlers, and alias them for compat if needed, or just break it and fix mesh_peer.
+// Let's assume breaking is fine for internal consistency, but I should check mesh_peer.ts later.
+// Actually, types.ts never had Channel. mesh.ts exported it from H2Comm.
+// I will export IChannel and IServiceHandlers directly. // Export ServiceHandlers from abstract? Or keep strict.
+// Ideally remove duplicated strict definitions if they match.
+// types.ts doesn't have ServiceHandlers. mesh.ts had it. 
+// I should rely on abstract.ts definition.
 
-export interface ServiceHandlers {
-    onRequestChannel?: (channel: Channel) => void;
-    onRequestReply?: (msg: Message) => Promise<Message>;
-}
-
-export class Mesh {
+export class Mesh implements IMesh {
     private config: MeshConfig;
     private discovery: RedisServiceDiscovery;
     private communication: H2Communication;
+    private pubsub: RedisPubSub;
     private nodeId: string;
 
     constructor(config: MeshConfig) {
         this.config = config;
         this.discovery = new RedisServiceDiscovery(config.service_discovery);
         this.communication = new H2Communication(config);
+        this.pubsub = new RedisPubSub(config.service_discovery);
         this.nodeId = uuidv4();
     }
 
@@ -28,7 +38,7 @@ export class Mesh {
         await this.communication.start();
     }
 
-    public async registerService(serviceName: string, handlers: ServiceHandlers) {
+    public async registerService(serviceName: string, handlers: IServiceHandlers) {
         // Setup listeners
         if (handlers.onRequestChannel) {
             this.communication.listenChannel(serviceName, handlers.onRequestChannel);
@@ -49,41 +59,17 @@ export class Mesh {
         console.log(`[Mesh] Registered service '${serviceName}' on ${node.host}:${node.port}`);
     }
 
-    public async requestReply(serviceName: string, sessionId: string, message: Message): Promise<Message> {
-        const nodes = await this.discovery.getService(serviceName);
-        if (nodes.length === 0) {
-            throw new Error(`No nodes found for service '${serviceName}'`);
-        }
-
-        const ch = new ConsistentHash(nodes);
-        const targetNode = ch.getNode(sessionId);
-
-        if (!targetNode) {
-            throw new Error("Failed to map session to node");
-        }
-
-        return this.communication.sendUnary(targetNode, message);
+    public service(name: string): IServiceClient {
+        return new ServiceClient(name, this.discovery, this.communication);
     }
 
-    public async requestChannel(serviceName: string, sessionId: string): Promise<Channel> {
-        const nodes = await this.discovery.getService(serviceName);
-        if (nodes.length === 0) {
-            throw new Error(`No nodes found for service '${serviceName}'`);
-        }
-
-        const ch = new ConsistentHash(nodes);
-        const targetNode = ch.getNode(sessionId);
-
-        if (!targetNode) {
-            throw new Error("Failed to map session to node");
-        }
-
-        console.log(`[Mesh] Mapping session '${sessionId}' -> Node ${targetNode.id}`);
-        return this.communication.createChannelToNode(targetNode);
+    public topic(name: string): ITopic {
+        return this.pubsub.topic(name);
     }
 
     public async close() {
         await this.communication.close();
+        await this.pubsub.close();
         this.discovery.close();
     }
 }

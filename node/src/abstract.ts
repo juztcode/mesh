@@ -1,0 +1,62 @@
+import { Node, Message } from './shared/types';
+// Removed import { Channel } from './communication/h2-communication' to avoid circular dependency
+// Channel is now defined here.
+// User requested interfaces start with I.
+export interface IChannel {
+    send(message: Message): Promise<void>;
+    receive(): Promise<Message>;
+    close(): Promise<void>;
+    // onClose is specific to H2 implementation? Python abstract Channel doesn't have it.
+    // Python abstract Channel has: send, receive, close.
+    // Node implementation has onClose.
+    // Matching Python abstract exactly would mean removing onClose, but maybe it's needed?
+    // User asked to standardize "abstraction in both service handler use type".
+    // "but python abstraction has more interfaces than node"
+    // I will include onClose as it is useful for Node.
+    onClose?(handler: () => void): void;
+}
+
+export interface ICommunication {
+    start(): Promise<void>;
+    close(): Promise<void>; // Python has close usage in Mesh? Abstract ICommunication has start(). 
+    // Python ICommunication has: create_channel, listen_channel, start. 
+    // It doesn't explicitly have close() in standard steps but Mesh.close might need it.
+
+    createChannelToNode(node: Node): Promise<IChannel>;
+    listenChannel(serviceName: string, callback: (channel: IChannel) => void): void;
+
+    // Unary support
+    sendUnary(node: Node, message: Message): Promise<Message>;
+    listenUnary(serviceName: string, callback: (msg: Message) => Promise<Message>): void;
+}
+
+export interface IServiceDiscovery {
+    registerService(node: Node): Promise<void>;
+    getService(serviceName: string): Promise<Node[]>;
+    close(): void;
+}
+
+export interface IServiceClient {
+    requestReply(sessionId: string, message: Message): Promise<Message>;
+    requestChannel(sessionId: string): Promise<IChannel>;
+}
+
+export interface ITopic {
+    publish(message: any): Promise<void>;
+    subscribe(handler: (msg: any) => void): Promise<void>;
+    unsubscribe(handler?: (msg: any) => void): Promise<void>;
+    close(): Promise<void>;
+}
+
+export interface IServiceHandlers {
+    onRequestChannel?: (channel: IChannel) => void;
+    onRequestReply?: (msg: Message) => Promise<Message>;
+}
+
+export interface IMesh {
+    start(): Promise<void>;
+    registerService(serviceName: string, handlers: IServiceHandlers): Promise<void>;
+    service(name: string): IServiceClient;
+    topic(name: string): ITopic;
+    close(): Promise<void>;
+}

@@ -2,7 +2,9 @@ import Redis from 'ioredis';
 import { Node, ServiceDiscoveryConfig } from '../shared/types';
 import { EventEmitter } from 'events';
 
-export class RedisServiceDiscovery extends EventEmitter {
+import { IServiceDiscovery } from '../abstract';
+
+export class RedisServiceDiscovery extends EventEmitter implements IServiceDiscovery {
     private redis: Redis;
     private config: ServiceDiscoveryConfig;
     private stopHeartbeat: boolean = false;
