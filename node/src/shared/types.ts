@@ -31,7 +31,7 @@ export interface MeshConfig {
     redis: RedisConfig; // Shared Redis Configuration
     service_discovery: ServiceDiscoveryConfig;
     pubsub?: PubSubConfig;
-    host: string;
+    host?: string;
     port: number; // 0 for dynamic
     debug?: boolean;
 }

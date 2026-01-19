@@ -1,4 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
+import * as os from 'os';
 import { MeshConfig, Node, Message } from './shared/types';
 import { RedisServiceDiscovery } from './discovery/redis-discovery';
 import { H2Communication } from './communication/h2-communication';
@@ -28,6 +29,12 @@ export class Mesh implements IMesh {
 
     constructor(config: MeshConfig) {
         this.config = config;
+
+        if (!this.config.host) {
+            this.config.host = this.getLocalIP();
+            console.log(`[Mesh] Auto-detected host IP: ${this.config.host}`);
+        }
+
         this.discovery = new RedisServiceDiscovery(config.redis, config.service_discovery);
         this.communication = new H2Communication(config);
         this.pubsub = new RedisPubSub(config.redis);
@@ -51,13 +58,27 @@ export class Mesh implements IMesh {
         // Register with SD
         const node: Node = {
             id: this.nodeId,
-            host: this.config.host,
+            host: this.config.host!, // Detected in constructor
             port: this.config.port,
             service_name: serviceName
         };
 
         await this.discovery.registerService(node);
         console.log(`[Mesh] Registered service '${serviceName}' on ${node.host}:${node.port}`);
+    }
+
+    private getLocalIP(): string {
+        const interfaces = os.networkInterfaces();
+        for (const name of Object.keys(interfaces)) {
+            for (const iface of interfaces[name]!) {
+                // Skip internal and non-IPv4 addresses
+                if ('IPv4' !== iface.family || iface.internal) {
+                    continue;
+                }
+                return iface.address;
+            }
+        }
+        return '127.0.0.1'; // Fallback
     }
 
     public service(name: string): IServiceClient {

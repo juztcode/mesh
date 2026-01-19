@@ -21,7 +21,7 @@ class PubSubConfig:
 class MeshConfig:
     service_discovery: ServiceDiscoveryConfig
     pubsub: PubSubConfig = field(default_factory=PubSubConfig)
-    host: str = "127.0.0.1"
+    host: Optional[str] = None
     port: int = 8000
     debug: bool = False
     redis: Dict[str, Any] = field(default_factory=dict) # Shared Redis Config

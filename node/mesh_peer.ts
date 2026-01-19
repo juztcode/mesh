@@ -12,7 +12,7 @@ async function main() {
             heartbeat_threshold: 3
         },
         pubsub: {},
-        host: '127.0.0.1',
+        // host: '127.0.0.1', 
         port: 0
     };
 

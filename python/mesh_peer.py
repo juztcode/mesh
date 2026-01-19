@@ -18,7 +18,7 @@ async def main():
             heartbeat_interval=2,
             heartbeat_threshold=3
         ),
-        host="127.0.0.1",
+        # host="127.0.0.1", # Auto-detected
         port=0
     )
     
