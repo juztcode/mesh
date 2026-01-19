@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import Callable, Awaitable, List, Optional, Any, TypedDict
+from typing import Callable, Awaitable, List, Optional, Any, TypedDict, Union
 from mesh_lib.shared.types import Message, Node
 
 class IServiceHandlers(TypedDict, total=False):
@@ -44,6 +44,28 @@ class ITopic(ABC):
         """
         pass
 
+class IPubSub(ABC):
+    @abstractmethod
+    def topic(self, name: str) -> ITopic:
+        """
+        Get a topic wrapper.
+        """
+        pass
+
+    @abstractmethod
+    async def start(self):
+        """
+        Start the pubsub system (if needed).
+        """
+        pass
+
+    @abstractmethod
+    async def close(self):
+        """
+        Close the pubsub system.
+        """
+        pass
+
 class IChannel(ABC):
     @abstractmethod
     async def send(self, message: Message):
@@ -68,9 +90,9 @@ class IChannel(ABC):
 
 class ICommunication(ABC):
     @abstractmethod
-    async def create_channel(self, service_name: str) -> IChannel:
+    async def create_channel(self, target: Union[str, Node]) -> IChannel:
         """
-        Open a new channel to a service.
+        Open a new channel to a service or specific node.
         """
         pass
 

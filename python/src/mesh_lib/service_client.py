@@ -18,7 +18,7 @@ class ServiceClient(IServiceClient):
     async def request_channel(self, session_id: str) -> IChannel:
         target_node = await self._get_node_for_session(session_id)
         # print(f"Mesh: Mapping session '{session_id}' -> Node {target_node.id}")
-        return await self.communication.create_channel_to_node(target_node)
+        return await self.communication.create_channel(target_node)
 
     async def _get_node_for_session(self, session_id: str) -> Node:
         nodes = self.discovery.get_service(self.service_name)

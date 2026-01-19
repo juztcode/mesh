@@ -42,6 +42,6 @@ export class ServiceClient implements IServiceClient {
         }
 
         console.log(`[Mesh] Mapping session '${sessionId}' -> Node ${targetNode.id}`);
-        return this.communication.createChannelToNode(targetNode);
+        return this.communication.createChannel(targetNode);
     }
 }

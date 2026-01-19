@@ -2,7 +2,7 @@ import Redis from 'ioredis';
 import { ServiceDiscoveryConfig } from '../shared/types';
 import { EventEmitter } from 'events';
 
-import { ITopic } from '../abstract';
+import { ITopic, IPubSub } from '../abstract';
 
 // Re-export Topic as ITopic alias for backward compat if needed, or just remove Topic interface from here
 // since we now use ITopic from abstract.
@@ -28,7 +28,7 @@ class RedisTopicImpl implements ITopic {
     }
 }
 
-export class RedisPubSub extends EventEmitter {
+export class RedisPubSub extends EventEmitter implements IPubSub {
     private publisher: Redis;
     private subscriber: Redis;
     private config: ServiceDiscoveryConfig;
@@ -54,6 +54,17 @@ export class RedisPubSub extends EventEmitter {
         this.subscriber.on('message', (channel, message) => {
             this.handleMessage(channel, message);
         });
+    }
+
+    public async start(): Promise<void> {
+        // Already connected in constructor for ioredis usually, 
+        // but if we want to be explicit, we could wait for 'ready' event here.
+        // For now, simple no-op or just ensure connection logic if we refactor.
+        // Given current code connects in constructor:
+        if (this.publisher.status === 'connecting' || this.publisher.status === 'connect') {
+            // wait?
+        }
+        return Promise.resolve();
     }
 
     private handleMessage(channel: string, message: string) {

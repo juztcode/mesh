@@ -22,7 +22,7 @@ export interface ICommunication {
     // Python ICommunication has: create_channel, listen_channel, start. 
     // It doesn't explicitly have close() in standard steps but Mesh.close might need it.
 
-    createChannelToNode(node: Node): Promise<IChannel>;
+    createChannel(node: Node): Promise<IChannel>;
     listenChannel(serviceName: string, callback: (channel: IChannel) => void): void;
 
     // Unary support
@@ -45,6 +45,18 @@ export interface ITopic {
     publish(message: any): Promise<void>;
     subscribe(handler: (msg: any) => void): Promise<void>;
     unsubscribe(handler?: (msg: any) => void): Promise<void>;
+    close(): Promise<void>;
+}
+
+export interface IPubSub {
+    topic(name: string): ITopic;
+    // Python IPubSub has start(). Node RedisPubSub constructor usually connects, but explicit start/close is good.
+    // Node implementation: just checking pubsub.ts, it doesn't have start(), only constructor connects.
+    // I should check if I should add start() to Node implementation or keep it optional in interface?
+    // User wants abstraction. "redis pub sub also use interface".
+    // I will add start() to interface and implement it in Node (even if it's no-op or moved from constructor).
+    // Or make strict parity.
+    start(): Promise<void>;
     close(): Promise<void>;
 }
 

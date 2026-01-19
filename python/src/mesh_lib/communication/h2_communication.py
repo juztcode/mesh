@@ -1,6 +1,6 @@
 import asyncio
 import json
-from typing import Callable, Awaitable, Dict, List
+from typing import Callable, Awaitable, Dict, List, Union
 from mesh_lib.shared.types import Message, MeshConfig, Node
 from mesh_lib.communication.h2_protocol import H2Protocol
 from mesh_lib.abstract import ICommunication, IChannel, IServiceDiscovery
@@ -135,15 +135,18 @@ class H2Communication(ICommunication):
     def listen_unary(self, service_name: str, callback: Callable[[Message], Awaitable[Message]]):
         self.unary_listeners[service_name] = callback
 
-    async def create_channel(self, service_name: str) -> IChannel:
-        # This generic method picks *any* node.
-        # But Mesh wants to pick specific node.
-        nodes = self.service_discovery.get_service(service_name)
-        if not nodes:
-             raise Exception(f"Service {service_name} not found")
-        return await self.create_channel_to_node(nodes[0])
+    async def create_channel(self, target: Union[str, Node]) -> IChannel:
+        if isinstance(target, str):
+            service_name = target
+            nodes = self.service_discovery.get_service(service_name)
+            if not nodes:
+                raise Exception(f"Service {service_name} not found")
+            node = nodes[0]
+        elif isinstance(target, Node):
+            node = target
+        else:
+            raise ValueError(f"Invalid target type {type(target)}")
 
-    async def create_channel_to_node(self, node: Node) -> IChannel:
         loop = asyncio.get_running_loop()
         
         # Connect

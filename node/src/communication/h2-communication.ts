@@ -204,7 +204,7 @@ export class H2Communication extends EventEmitter implements ICommunication {
         this.unaryListeners[serviceName] = callback;
     }
 
-    public async createChannelToNode(node: Node): Promise<IChannel> {
+    public async createChannel(node: Node): Promise<IChannel> {
         return new Promise((resolve, reject) => {
             const client = http2.connect(`http://${node.host}:${node.port}`);
             client.on('error', (err) => reject(err));

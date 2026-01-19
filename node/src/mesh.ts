@@ -36,6 +36,7 @@ export class Mesh implements IMesh {
 
     public async start() {
         await this.communication.start();
+        await this.pubsub.start();
     }
 
     public async registerService(serviceName: string, handlers: IServiceHandlers) {

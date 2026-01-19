@@ -2,7 +2,7 @@ import json
 import asyncio
 import redis.asyncio as redis
 from typing import Callable, Optional, Set, Dict, Any
-from mesh_lib.abstract import ITopic
+from mesh_lib.abstract import ITopic, IPubSub
 from mesh_lib.shared.types import ServiceDiscoveryConfig
 
 class RedisTopicImpl(ITopic):
@@ -22,7 +22,7 @@ class RedisTopicImpl(ITopic):
     async def close(self):
         await self.manager.unsubscribe(self.topic_name)
 
-class RedisPubSub:
+class RedisPubSub(IPubSub):
     def __init__(self, config: ServiceDiscoveryConfig):
         self.config = config
         self.subscriptions: Dict[str, Set[Callable[[any], None]]] = {}
