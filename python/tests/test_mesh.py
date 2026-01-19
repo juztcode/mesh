@@ -38,7 +38,8 @@ async def test_mesh_integration(mock_redis_sd):
     
     port1 = get_free_port()
     config1 = MeshConfig(
-        service_discovery=ServiceDiscoveryConfig(redis_config={}),
+        redis={},
+        service_discovery=ServiceDiscoveryConfig(),
         host="localhost",
         port=port1
     )
@@ -46,7 +47,8 @@ async def test_mesh_integration(mock_redis_sd):
     
     port2 = get_free_port()
     config2 = MeshConfig(
-        service_discovery=ServiceDiscoveryConfig(redis_config={}),
+        redis={},
+        service_discovery=ServiceDiscoveryConfig(),
         host="localhost",
         port=port2
     )
@@ -73,7 +75,8 @@ async def test_mesh_integration(mock_redis_sd):
 
     # Client Mesh
     client_config = MeshConfig(
-        service_discovery=ServiceDiscoveryConfig(redis_config={}),
+        redis={},
+        service_discovery=ServiceDiscoveryConfig(),
         host="localhost",
         port=get_free_port()
     )

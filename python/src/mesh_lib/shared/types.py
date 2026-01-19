@@ -10,16 +10,21 @@ class Node:
 
 @dataclass
 class ServiceDiscoveryConfig:
-    redis_config: Dict[str, Any] = field(default_factory=dict)
     heartbeat_interval: int = 5  # Seconds
     heartbeat_threshold: int = 3  # Missed heartbeats before considered dead
 
 @dataclass
+class PubSubConfig:
+    pass  # Placeholder for specific pubsub settings
+
+@dataclass
 class MeshConfig:
     service_discovery: ServiceDiscoveryConfig
+    pubsub: PubSubConfig = field(default_factory=PubSubConfig)
     host: str = "127.0.0.1"
     port: int = 8000
     debug: bool = False
+    redis: Dict[str, Any] = field(default_factory=dict) # Shared Redis Config
 
 @dataclass
 class Message:

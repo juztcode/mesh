@@ -7,12 +7,14 @@ async def test_pubsub_integration():
     # Create two mesh instances (publisher and subscriber)
     # MUST use separate config objects because start() mutates config.port when 0 is used
     config1 = MeshConfig(
-        service_discovery=ServiceDiscoveryConfig(redis_config={"host": "localhost", "port": 6379}),
+        redis={"host": "localhost", "port": 6379},
+        service_discovery=ServiceDiscoveryConfig(),
         host="localhost",
         port=0
     )
     config2 = MeshConfig(
-        service_discovery=ServiceDiscoveryConfig(redis_config={"host": "localhost", "port": 6379}),
+        redis={"host": "localhost", "port": 6379},
+        service_discovery=ServiceDiscoveryConfig(),
         host="localhost",
         port=0
     )

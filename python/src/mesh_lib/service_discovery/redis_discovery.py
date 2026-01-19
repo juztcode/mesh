@@ -1,24 +1,25 @@
 import json
 import threading
 import time
-from typing import List
+from typing import List, Dict, Any
 import redis
-from mesh_lib.shared.types import ServiceDiscoveryConfig, Node
+from mesh_lib.shared.types import ServiceDiscoveryConfig, Node, MeshConfig
 from mesh_lib.abstract import IServiceDiscovery
 
 class RedisServiceDiscovery(IServiceDiscovery):
-    def __init__(self, config: ServiceDiscoveryConfig):
+    def __init__(self, redis_config: Dict[str, Any], config: ServiceDiscoveryConfig):
         """
         Initialize Redis Service Discovery.
         
         Args:
-            config (ServiceDiscoveryConfig): Configuration object.
+            redis_config (Dict[str, Any]): Redis configuration.
+            config (ServiceDiscoveryConfig): Discovery configuration object.
         """
         self.config = config
-        if config.redis_config.get("url"):
-            self.redis_client = redis.Redis.from_url(config.redis_config.get("url"))
+        if redis_config.get("url"):
+            self.redis_client = redis.Redis.from_url(redis_config.get("url"))
         else:
-            self.redis_client = redis.Redis(**config.redis_config)
+            self.redis_client = redis.Redis(**redis_config)
         self._stop_event = threading.Event()
 
     def register_service(self, node: Node):

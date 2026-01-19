@@ -28,9 +28,9 @@ export class Mesh implements IMesh {
 
     constructor(config: MeshConfig) {
         this.config = config;
-        this.discovery = new RedisServiceDiscovery(config.service_discovery);
+        this.discovery = new RedisServiceDiscovery(config.redis, config.service_discovery);
         this.communication = new H2Communication(config);
-        this.pubsub = new RedisPubSub(config.service_discovery);
+        this.pubsub = new RedisPubSub(config.redis);
         this.nodeId = uuidv4();
     }
 

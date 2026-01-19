@@ -13,8 +13,8 @@ MY_SERVICE_NAME = "python-peer"
 async def main():
     # 1. Initialize Configuration
     config = MeshConfig(
+        redis={"host": "localhost", "port": 6379},
         service_discovery=ServiceDiscoveryConfig(
-            redis_config={"host": "localhost", "port": 6379},
             heartbeat_interval=2,
             heartbeat_threshold=3
         ),

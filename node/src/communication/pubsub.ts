@@ -1,5 +1,5 @@
 import Redis from 'ioredis';
-import { ServiceDiscoveryConfig } from '../shared/types';
+import { RedisConfig } from '../shared/types';
 import { EventEmitter } from 'events';
 
 import { ITopic, IPubSub } from '../abstract';
@@ -31,21 +31,21 @@ class RedisTopicImpl implements ITopic {
 export class RedisPubSub extends EventEmitter implements IPubSub {
     private publisher: Redis;
     private subscriber: Redis;
-    private config: ServiceDiscoveryConfig;
+    private config: RedisConfig;
     private subscriptions: Map<string, Set<(msg: any) => void>> = new Map();
 
-    constructor(config: ServiceDiscoveryConfig) {
+    constructor(config: RedisConfig) {
         super();
         this.config = config;
 
-        if (config.redis_config.url) {
-            this.publisher = new Redis(config.redis_config.url);
-            this.subscriber = new Redis(config.redis_config.url);
+        if (config.url) {
+            this.publisher = new Redis(config.url);
+            this.subscriber = new Redis(config.url);
         } else {
             const redisOptions = {
-                host: config.redis_config.host || 'localhost',
-                port: config.redis_config.port || 6379,
-                ...config.redis_config
+                host: config.host || 'localhost',
+                port: config.port || 6379,
+                ...config
             };
             this.publisher = new Redis(redisOptions);
             this.subscriber = new Redis(redisOptions);

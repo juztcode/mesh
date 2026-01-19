@@ -11,19 +11,26 @@ export interface Message {
 }
 
 // Configuration Interfaces
+export interface RedisConfig {
+    url?: string;
+    host?: string;
+    port?: number;
+    [key: string]: any;
+}
+
 export interface ServiceDiscoveryConfig {
-    redis_config: {
-        url?: string;
-        host?: string;
-        port?: number;
-        [key: string]: any;
-    };
     heartbeat_interval: number; // Seconds
     heartbeat_threshold: number;
 }
 
+export interface PubSubConfig {
+    // Specific params for pubsub if needed
+}
+
 export interface MeshConfig {
+    redis: RedisConfig; // Shared Redis Configuration
     service_discovery: ServiceDiscoveryConfig;
+    pubsub?: PubSubConfig;
     host: string;
     port: number; // 0 for dynamic
     debug?: boolean;

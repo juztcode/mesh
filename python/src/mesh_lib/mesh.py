@@ -12,9 +12,9 @@ from mesh_lib.service_client import ServiceClient
 class Mesh(IMesh):
     def __init__(self, config: MeshConfig):
         self.config = config
-        self.service_discovery = RedisServiceDiscovery(config.service_discovery)
+        self.service_discovery = RedisServiceDiscovery(config.redis, config.service_discovery)
         self.communication = H2Communication(config, self.service_discovery)
-        self.pubsub = RedisPubSub(config.service_discovery)
+        self.pubsub = RedisPubSub(config.redis)
         self._node_id = str(uuid.uuid4())
         self._node: Optional[Node] = None
 

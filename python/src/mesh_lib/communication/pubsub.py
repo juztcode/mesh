@@ -3,7 +3,8 @@ import asyncio
 import redis.asyncio as redis
 from typing import Callable, Optional, Set, Dict, Any
 from mesh_lib.abstract import ITopic, IPubSub
-from mesh_lib.shared.types import ServiceDiscoveryConfig
+from typing import Dict, Any
+from mesh_lib.shared.types import PubSubConfig
 
 class RedisTopicImpl(ITopic):
     def __init__(self, manager: 'RedisPubSub', topic_name: str):
@@ -23,20 +24,17 @@ class RedisTopicImpl(ITopic):
         await self.manager.unsubscribe(self.topic_name)
 
 class RedisPubSub(IPubSub):
-    def __init__(self, config: ServiceDiscoveryConfig):
-        self.config = config
+    def __init__(self, redis_config: Dict[str, Any]):
+        self.config = redis_config # Store it if needed, or just use it
         self.subscriptions: Dict[str, Set[Callable[[any], None]]] = {}
         
         # Redis setup
-        # Note: shared/types.py defines ServiceDiscoveryConfig.redis_config as a dict
-        redis_args = {}
-        if "url" in config.redis_config:
-            self.publisher = redis.from_url(config.redis_config["url"])
-            self.subscriber = redis.from_url(config.redis_config["url"])
+        if "url" in redis_config:
+            self.publisher = redis.from_url(redis_config["url"])
+            self.subscriber = redis.from_url(redis_config["url"])
         else:
-            host = config.redis_config.get("host", "localhost")
-            port = config.redis_config.get("port", 6379)
-            # Filter unknown args? reusing dict directly might pass unwanted args but redis-py usually fine.
+            host = redis_config.get("host", "localhost")
+            port = redis_config.get("port", 6379)
             # safe defaults
             self.publisher = redis.Redis(host=host, port=port)
             self.subscriber = redis.Redis(host=host, port=port)

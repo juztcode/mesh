@@ -1,5 +1,5 @@
 import Redis from 'ioredis';
-import { Node, ServiceDiscoveryConfig } from '../shared/types';
+import { Node, ServiceDiscoveryConfig, RedisConfig } from '../shared/types';
 import { EventEmitter } from 'events';
 
 import { IServiceDiscovery } from '../abstract';
@@ -9,16 +9,16 @@ export class RedisServiceDiscovery extends EventEmitter implements IServiceDisco
     private config: ServiceDiscoveryConfig;
     private stopHeartbeat: boolean = false;
 
-    constructor(config: ServiceDiscoveryConfig) {
+    constructor(redisConfig: RedisConfig, config: ServiceDiscoveryConfig) {
         super();
         this.config = config;
-        if (config.redis_config.url) {
-            this.redis = new Redis(config.redis_config.url);
+        if (redisConfig.url) {
+            this.redis = new Redis(redisConfig.url);
         } else {
             this.redis = new Redis({
-                host: config.redis_config.host || 'localhost',
-                port: config.redis_config.port || 6379,
-                ...config.redis_config
+                host: redisConfig.host || 'localhost',
+                port: redisConfig.port || 6379,
+                ...redisConfig
             });
         }
     }

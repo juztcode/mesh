@@ -3,24 +3,26 @@ import { Mesh, MeshConfig } from './src/mesh';
 async function main() {
     // Config for subscriber
     const config1: MeshConfig = {
+        redis: { host: 'localhost', port: 6379 },
         host: 'localhost',
         port: 0,
         service_discovery: {
-            redis_config: { host: 'localhost', port: 6379 },
             heartbeat_interval: 2,
             heartbeat_threshold: 3
-        }
+        },
+        pubsub: {}
     };
 
     // Config for publisher (must be a separate object to avoid port mutation conflict in tests)
     const config2: MeshConfig = {
+        redis: { host: 'localhost', port: 6379 },
         host: 'localhost',
         port: 0,
         service_discovery: {
-            redis_config: { host: 'localhost', port: 6379 },
             heartbeat_interval: 2,
             heartbeat_threshold: 3
-        }
+        },
+        pubsub: {}
     };
 
     const subscriber = new Mesh(config1);

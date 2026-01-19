@@ -2,11 +2,12 @@ import { Mesh, MeshConfig } from './mesh';
 
 async function main() {
     const config: MeshConfig = {
+        redis: { host: 'localhost', port: 6379 },
         service_discovery: {
-            redis_config: { host: 'localhost', port: 6379 },
             heartbeat_interval: 2,
             heartbeat_threshold: 3
         },
+        pubsub: {},
         host: '127.0.0.1',
         port: 0
     };

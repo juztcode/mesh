@@ -1,7 +1,6 @@
 import * as http2 from 'http2';
 import { EventEmitter } from 'events';
 import { Node, MeshConfig, Message } from '../shared/types';
-import { URL } from 'url';
 
 import { IChannel, ICommunication } from '../abstract';
 
