@@ -3,7 +3,7 @@ import { MeshConfig, Node, Message } from './shared/types';
 import { RedisServiceDiscovery } from './discovery/redis-discovery';
 import { H2Communication } from './communication/h2-communication';
 import { ServiceClient } from './service-client';
-import { IMesh, IServiceClient, ITopic, IServiceHandlers, IChannel } from './abstract';
+import { IMesh, IServiceClient, ITopic, IServiceHandlers, IChannel, IServiceDiscovery, ICommunication, IPubSub } from './abstract';
 import { RedisPubSub, Topic } from './communication/pubsub';
 
 export { MeshConfig, Node, Message, IChannel, IServiceHandlers, IChannel as Channel, IServiceHandlers as ServiceHandlers, Topic }; // Export both for compat
@@ -21,9 +21,9 @@ export { MeshConfig, Node, Message, IChannel, IServiceHandlers, IChannel as Chan
 
 export class Mesh implements IMesh {
     private config: MeshConfig;
-    private discovery: RedisServiceDiscovery;
-    private communication: H2Communication;
-    private pubsub: RedisPubSub;
+    private discovery: IServiceDiscovery;
+    private communication: ICommunication;
+    private pubsub: IPubSub;
     private nodeId: string;
 
     constructor(config: MeshConfig) {

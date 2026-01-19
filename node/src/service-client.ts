@@ -1,15 +1,13 @@
 import { Message } from './shared/types';
-import { H2Communication } from './communication/h2-communication';
-import { IChannel } from './abstract';
-import { RedisServiceDiscovery } from './discovery/redis-discovery';
+import { IChannel, ICommunication, IServiceDiscovery } from './abstract';
 import { ConsistentHash } from './shared/hashing';
 import { IServiceClient } from './abstract';
 
 export class ServiceClient implements IServiceClient {
     constructor(
         private serviceName: string,
-        private discovery: RedisServiceDiscovery,
-        private communication: H2Communication
+        private discovery: IServiceDiscovery,
+        private communication: ICommunication
     ) { }
 
     public async requestReply(sessionId: string, message: Message): Promise<Message> {
