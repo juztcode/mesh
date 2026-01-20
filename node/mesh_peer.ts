@@ -57,8 +57,7 @@ async function main() {
 
                 // Receive Loop
                 const receiveLoop = async () => {
-                    while (true) {
-                        const msg = await channel.receive();
+                    for await (const msg of channel) {
                         console.log(`[Node] Received: ${msg.payload}`);
                     }
                 };

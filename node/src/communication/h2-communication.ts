@@ -121,6 +121,20 @@ export class H2Channel implements IChannel {
             this.closeHandlers.push(handler);
         }
     }
+
+    public async *[Symbol.asyncIterator](): AsyncIterator<Message> {
+        while (!this.isClosed) {
+            try {
+                const msg = await this.receive();
+                yield msg;
+            } catch (e: any) {
+                if (e.message === 'Channel closed') {
+                    return;
+                }
+                throw e;
+            }
+        }
+    }
 }
 
 export class H2Communication extends EventEmitter implements ICommunication {

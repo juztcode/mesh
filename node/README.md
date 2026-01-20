@@ -25,12 +25,12 @@ Define your Redis connection and service details.
 import { Mesh, MeshConfig } from '@marketrix/mesh';
 
 const config: MeshConfig = {
+    redis: { host: 'localhost', port: 6379 }, // Shared Redis Config
     service_discovery: {
-        redis_config: { host: 'localhost', port: 6379 },
         heartbeat_interval: 2,
         heartbeat_threshold: 3
     },
-    host: '127.0.0.1', // Your local IP/Host
+    // host: '127.0.0.1', // Optional: Auto-detected if omitted
     port: 0 // 0 for random available port
 };
 ```
@@ -51,14 +51,13 @@ await mesh.registerService('my-service-name', {
     // 1. Streaming Handler
     onRequestChannel: async (channel) => {
         console.log(`Accepted connection`);
-        while (true) {
-            try {
-                const msg = await channel.receive();
+        try {
+            for await (const msg of channel) {
                 console.log('Received:', msg.payload);
                 await channel.send({ function_name: 'reply', payload: 'Got it!' });
-            } catch (e) {
-                break;
             }
+        } catch (e) {
+            console.error(e);
         }
     },
     // 2. Unary Handler (Request/Reply)
@@ -73,14 +72,14 @@ await mesh.registerService('my-service-name', {
 Discover and connect to another service.
 
 ```typescript
-const channel = await mesh.requestChannel('target-service-name', 'session-id-123');
+const channel = await mesh.service('target-service-name').requestChannel('session-id-123');
 
 await channel.send({ 
     function_name: 'greet', 
     payload: 'Hello World' 
 });
 
-const reply = await channel.receive();
+const reply = await channel.receive(); // You can still use receive() for single messages
 console.log('Reply:', reply.payload);
 
 await channel.close();

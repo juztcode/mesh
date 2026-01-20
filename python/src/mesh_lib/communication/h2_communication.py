@@ -54,6 +54,19 @@ class H2Channel(IChannel):
         # End stream
         self.protocol.send_data(self.stream_id, b'', end_stream=True)
 
+    async def __aiter__(self):
+        while True:
+            try:
+                msg = await self.receive()
+                yield msg
+            except Exception as e:
+                # Check for stream closed messages
+                # In receive(): raise Exception("Stream closed") or "Incomplete message... closed"
+                msg_str = str(e).lower()
+                if "stream closed" in msg_str or "incomplete" in msg_str:
+                    return
+                raise e
+
 
 class H2Communication(ICommunication):
     def __init__(self, config: MeshConfig, service_discovery: IServiceDiscovery):

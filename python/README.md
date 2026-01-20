@@ -26,13 +26,13 @@ from mesh_lib import Mesh
 from mesh_lib.shared.types import MeshConfig, ServiceDiscoveryConfig, Message
 
 config = MeshConfig(
+    redis={"host": "localhost", "port": 6379}, # Shared Redis Config
     service_discovery=ServiceDiscoveryConfig(
-        redis_config={"host": "localhost", "port": 6379},
         heartbeat_interval=2,
         heartbeat_threshold=3
     ),
-    host="127.0.0.1", # Your local IP/Host
-    port=0 # 0 for random available port
+    # host="127.0.0.1", # Optional: Auto-detected if omitted
+    port=0
 )
 ```
 
@@ -60,14 +60,14 @@ Register a service name to handle incoming connections.
 ```python
 async def stream_handler(channel):
     print("Accepted connection")
-    while True:
-        try:
-            msg = await channel.receive()
+    print("Accepted connection")
+    try:
+        async for msg in channel:
             print(f"Received: {msg.payload}")
             response = Message(function_name="reply", payload="Got it!")
             await channel.send(response)
-        except Exception:
-            break
+    except Exception:
+        pass
 
 async def unary_handler(msg):
     print(f"Received Unary: {msg.payload}")
@@ -83,7 +83,7 @@ await mesh.register_service("my-service-name",
 Discover and connect to another service.
 
 ```python
-channel = await mesh.request_channel("target-service-name", "session-id-123")
+channel = await mesh.service("target-service-name").request_channel("session-id-123")
 
 out_msg = Message(function_name="greet", payload="Hello World")
 await channel.send(out_msg)

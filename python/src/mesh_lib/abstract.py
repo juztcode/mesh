@@ -88,6 +88,12 @@ class IChannel(ABC):
         """
         pass
 
+    def __aiter__(self):
+        """
+        Return an async iterator for receiving messages.
+        """
+        return self
+
 class ICommunication(ABC):
     @abstractmethod
     async def create_channel(self, target: Union[str, Node]) -> IChannel:

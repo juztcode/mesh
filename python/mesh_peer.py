@@ -48,8 +48,7 @@ async def main():
         # Start parallel receive loop
         async def receive_loop():
             try:
-                while True:
-                    msg = await channel.receive()
+                async for msg in channel:
                     logger.info(f"Received: {msg.payload}")
             except Exception as e:
                 logger.warning(f"Receive loop ended: {e}")
