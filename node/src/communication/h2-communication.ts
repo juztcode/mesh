@@ -122,6 +122,12 @@ export class H2Channel implements IChannel {
         }
     }
 
+    public async onData(handler: (msg: any) => Promise<void>): Promise<void> {
+        for await (const msg of this) {
+            await handler(msg);
+        }
+    }
+
     public async *[Symbol.asyncIterator](): AsyncIterator<any> {
         while (!this.isClosed) {
             try {

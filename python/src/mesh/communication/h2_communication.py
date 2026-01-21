@@ -64,6 +64,10 @@ class H2Channel(IChannel):
                     return
                 raise e
 
+    async def on_data(self, handler: Callable[[Any], Awaitable[None]]):
+        async for msg in self:
+            await handler(msg)
+
 
 class H2Communication(ICommunication):
     def __init__(self, config: MeshConfig, service_discovery: IServiceDiscovery):

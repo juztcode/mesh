@@ -14,6 +14,7 @@ export interface IChannel {
     // "but python abstraction has more interfaces than node"
     // I will include onClose as it is useful for Node.
     onClose?(handler: () => void): void;
+    onData(handler: (msg: any) => Promise<void>): Promise<void>;
     [Symbol.asyncIterator](): AsyncIterator<any>;
 }
 

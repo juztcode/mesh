@@ -47,8 +47,10 @@ async def main():
         # Start parallel receive loop
         async def receive_loop():
             try:
-                async for msg in channel:
+                async def msg_handler(msg):
                     logger.info(f"Received: {msg}")
+                    
+                await channel.on_data(msg_handler)
             except Exception as e:
                 logger.warning(f"Receive loop ended: {e}")
         

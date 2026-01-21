@@ -94,6 +94,14 @@ class IChannel(ABC):
         """
         return self
 
+    @abstractmethod
+    async def on_data(self, handler: Callable[[Any], Awaitable[None]]):
+        """
+        Process messages with a callback for backpressure.
+        The next message is read only after the handler completes.
+        """
+        pass
+
 class ICommunication(ABC):
     @abstractmethod
     async def create_channel(self, target: Union[str, Node]) -> IChannel:

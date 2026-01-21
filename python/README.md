@@ -54,10 +54,12 @@ Register a service name to handle incoming connections.
 async def stream_handler(channel):
     print("Accepted connection")
     try:
-        async for msg in channel:
+        async def handler(msg):
             print(f"Received: {msg['payload']}")
             response = {"function_name": "reply", "payload": "Got it!"}
             await channel.send(response)
+            
+        await channel.on_data(handler)
     except Exception:
         pass
 
@@ -79,19 +81,22 @@ channel = await mesh.service("target-service-name").request_channel("session-id-
 out_msg = {"function_name": "greet", "payload": "Hello World"}
 await channel.send(out_msg)
 
-# Reading messages (Async Iterator handles backpressure)
-async for msg in channel:
+# Reading messages (Callback handles backpressure)
+async def reply_handler(msg):
     print(f"Reply: {msg['payload']}")
-    if msg['payload'] == "Hello World": break # Exit loop to close
+    
+await channel.on_data(reply_handler)
 
 await channel.close()
 ```
 
-### 5. Async Iterators (Backpressure)
-Mesh supports Async Iterators (`async for ... in`) for consuming messages. This is the **recommended** way to read from a channel as it automatically handles backpressure.
+### 5. Callback-based Backpressure
+Mesh supports `on_data(handler)` for consuming messages with backpressure. The method returns an `Awaitable` that resolves when the stream is closed, allowing you to `await` the entire processing session.
 
 ```python
-async for msg in channel:
+async def handler(msg):
     await process_message(msg)
-    # The next message is consumed only after the loop body finishes
+    # The next message is consumed only after this function returns
+
+await channel.on_data(handler)
 ```
