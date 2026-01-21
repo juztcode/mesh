@@ -41,9 +41,9 @@ await mesh.start();
 Register a service name to handle incoming connections.
 
 ```typescript
-await mesh.registerService('my-service-name', {
+mesh.registerService('my-service-name')
     // 1. Streaming Handler
-    onRequestChannel: async (channel) => {
+    .onRequestChannel(async (channel) => {
         console.log(`Accepted connection`);
         try {
             for await (const msg of channel) {
@@ -53,13 +53,12 @@ await mesh.registerService('my-service-name', {
         } catch (e) {
             console.error(e);
         }
-    },
+    })
     // 2. Unary Handler (Request/Reply)
-    onRequestReply: async (msg) => {
+    .onRequestReply(async (msg) => {
         console.log('Received Unary:', msg.payload);
         return { function_name: 'reply', payload: 'Got Unary!' };
-    }
-});
+    });
 ```
 
 ### 4. Connect to a Peer (Client)

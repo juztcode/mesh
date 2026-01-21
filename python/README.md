@@ -53,23 +53,21 @@ Register a service name to handle incoming connections.
 ```python
 async def stream_handler(channel):
     print("Accepted connection")
-    print("Accepted connection")
     try:
         async for msg in channel:
-            print(f"Received: {msg.payload}")
-            response = Message(function_name="reply", payload="Got it!")
+            print(f"Received: {msg['payload']}")
+            response = {"function_name": "reply", "payload": "Got it!"}
             await channel.send(response)
     except Exception:
         pass
 
 async def unary_handler(msg):
-    print(f"Received Unary: {msg.payload}")
-    return Message(function_name="reply", payload="Got Unary!")
+    print(f"Received Unary: {msg['payload']}")
+    return {"function_name": "reply", "payload": "Got Unary!"}
 
-await mesh.register_service("my-service-name", 
-    on_request_channel=stream_handler,
-    on_request_reply=unary_handler
-)
+mesh.register_service("my-service-name") \
+    .on_request_channel(stream_handler) \
+    .on_request_reply(unary_handler)
 ```
 
 ### 4. Connect to a Peer (Client)
@@ -78,13 +76,13 @@ Discover and connect to another service.
 ```python
 channel = await mesh.service("target-service-name").request_channel("session-id-123")
 
-out_msg = Message(function_name="greet", payload="Hello World")
+out_msg = {"function_name": "greet", "payload": "Hello World"}
 await channel.send(out_msg)
 
 # Reading messages (Async Iterator handles backpressure)
 async for msg in channel:
-    print(f"Reply: {msg.payload}")
-    if msg.payload == "Hello World": break # Exit loop to close
+    print(f"Reply: {msg['payload']}")
+    if msg['payload'] == "Hello World": break # Exit loop to close
 
 await channel.close()
 ```
