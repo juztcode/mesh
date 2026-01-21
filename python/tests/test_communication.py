@@ -3,7 +3,9 @@ import asyncio
 from unittest.mock import MagicMock
 from mesh.communication import H2Communication
 from mesh.abstract import Channel, IServiceDiscovery
-from mesh.shared.types import MeshConfig, ServiceDiscoveryConfig, Message, Node
+from mesh.communication import H2Communication
+from mesh.abstract import Channel, IServiceDiscovery
+from mesh import MeshConfig, ServiceDiscoveryConfig, Node
 
 class MockServiceDiscovery(IServiceDiscovery):
     def __init__(self, nodes_map):
@@ -47,7 +49,8 @@ async def test_h2_communication_full_duplex():
     async def server_handler(channel: Channel):
         msg = await channel.receive()
         # Echo
-        response = Message(function_name="echo", payload=msg.payload)
+        # Echo
+        response = {"function_name": "echo", "payload": msg["payload"]}
         await channel.send(response)
         
     server_comm.listen_channel(service_name, server_handler)
@@ -59,13 +62,13 @@ async def test_h2_communication_full_duplex():
 
     # Client Logic
     channel = await client_comm.create_channel(service_name)
-    request = Message(function_name="hello", payload="world")
+    request = {"function_name": "hello", "payload": "world"}
     
     await channel.send(request)
     response = await channel.receive()
     
-    assert response.payload == "world"
-    assert response.function_name == "echo"
+    assert response["payload"] == "world"
+    assert response["function_name"] == "echo"
     
     # Cleanup
     if server_comm._server:
