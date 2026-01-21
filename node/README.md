@@ -46,7 +46,7 @@ mesh.registerService('my-service-name')
     .onRequestChannel(async (channel) => {
         console.log(`Accepted connection`);
         try {
-            await channel.onData(async (msg) => {
+            channel.onData(async (msg) => {
                 console.log('Received:', msg.payload);
                 await channel.send({ function_name: 'reply', payload: 'Got it!' });
             });
@@ -73,7 +73,7 @@ await channel.send({
 });
 
 // Reading messages (Callback handles backpressure)
-await channel.onData(async (msg) => {
+channel.onData(async (msg) => {
     console.log('Reply:', msg.payload);
     // To stop receiving, you can close the channel from within handler or check explicitly
     if (msg.payload === 'Hello World') {
@@ -92,10 +92,11 @@ await mesh.close();
 ```
 
 ### 6. Callback-based Backpressure
-Mesh supports `onData(handler)` for consumers who prefer callbacks but need backpressure. The method returns a `Promise` that resolves when the stream is closed, allowing you to `await` the entire processing session.
+Mesh supports `onData(handler)` for consumers who prefer callbacks but need backpressure. The method returns `void` (fire-and-forget), and the processing loop runs in the background.
 
 ```typescript
-await channel.onData(async (msg) => {
+```typescript
+channel.onData(async (msg) => {
     await processMessage(msg);
     // The next message is only requested after this line completes
 });
