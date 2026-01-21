@@ -4,10 +4,10 @@ import { MeshConfig, Node } from './shared/types';
 import { RedisServiceDiscovery } from './discovery/redis-discovery';
 import { H2Communication } from './communication/h2-communication';
 import { ServiceClient } from './service-client';
-import { IMesh, IServiceClient, ITopic, IServiceHandlers, IChannel, IServiceDiscovery, ICommunication, IPubSub } from './abstract';
+import { IMesh, IServiceClient, ITopic, IServiceHandlers, IChannel, IServiceDiscovery, ICommunication, IPubSub, IServiceRegistration } from './abstract';
 import { RedisPubSub, Topic } from './communication/pubsub';
 
-export { MeshConfig, Node, IChannel, IServiceHandlers, IChannel as Channel, IServiceHandlers as ServiceHandlers, Topic }; // Export both for compat
+export { MeshConfig, Node, IChannel, IServiceHandlers, IServiceRegistration, IChannel as Channel, IServiceHandlers as ServiceHandlers, Topic }; // Export both for compat
 // User asked to standardize naming. I'll export renamed IChannel and IServiceHandlers.
 // IF old code relies on Channel/ServiceHandlers export from Mesh, I should alias them or update consumer code.
 // Given "standardize abstraction", ideally I use IChannel everywhere.
@@ -46,25 +46,31 @@ export class Mesh implements IMesh {
         await this.pubsub.start();
     }
 
-    public async registerService(serviceName: string, handlers: IServiceHandlers) {
-        // Setup listeners
-        if (handlers.onRequestChannel) {
-            this.communication.listenChannel(serviceName, handlers.onRequestChannel);
-        }
-        if (handlers.onRequestReply) {
-            this.communication.listenUnary(serviceName, handlers.onRequestReply);
-        }
+    public registerService(serviceName: string): IServiceRegistration {
+        const registration = {
+            onRequestChannel: (handler: (channel: IChannel) => void) => {
+                this.communication.listenChannel(serviceName, handler);
+                return registration;
+            },
+            onRequestReply: (handler: (msg: any) => Promise<any>) => {
+                this.communication.listenUnary(serviceName, handler);
+                return registration;
+            }
+        };
 
-        // Register with SD
+        // Register with SD immediately
         const node: Node = {
             id: this.nodeId,
-            host: this.config.host!, // Detected in constructor
+            host: this.config.host!,
             port: this.config.port,
             service_name: serviceName
         };
 
-        await this.discovery.registerService(node);
-        console.log(`[Mesh] Registered service '${serviceName}' on ${node.host}:${node.port}`);
+        this.discovery.registerService(node)
+            .then(() => console.log(`[Mesh] Registered service '${serviceName}' on ${node.host}:${node.port}`))
+            .catch(err => console.error(`[Mesh] Failed to register service '${serviceName}':`, err));
+
+        return registration;
     }
 
     private getLocalIP(): string {

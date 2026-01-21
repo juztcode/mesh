@@ -66,9 +66,14 @@ export interface IServiceHandlers {
     onRequestReply?: (msg: any) => Promise<any>;
 }
 
+export interface IServiceRegistration {
+    onRequestChannel(handler: (channel: IChannel) => void): IServiceRegistration;
+    onRequestReply(handler: (msg: any) => Promise<any>): IServiceRegistration;
+}
+
 export interface IMesh {
     start(): Promise<void>;
-    registerService(serviceName: string, handlers: IServiceHandlers): Promise<void>;
+    registerService(serviceName: string): IServiceRegistration;
     service(name: string): IServiceClient;
     topic(name: string): ITopic;
     close(): Promise<void>;

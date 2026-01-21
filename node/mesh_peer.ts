@@ -22,12 +22,11 @@ async function main() {
     await mesh.start();
 
     // 3. Register Local Service (Just to be a good citizen, though we mainly act as client here for this test layout)
-    await mesh.registerService(MY_SERVICE_NAME, {
-        onRequestChannel: async (channel: IChannel) => {
+    mesh.registerService(MY_SERVICE_NAME)
+        .onRequestChannel(async (channel: IChannel) => {
             console.log(`[Node] Accepted inbound connection (Unexpected for this test flow, but handling...)`);
             channel.close();
-        }
-    });
+        });
     console.log(`[Node] Registered '${MY_SERVICE_NAME}'`);
 
     // 4. Connect to Python Peer and Start Streaming

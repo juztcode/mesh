@@ -1,13 +1,13 @@
 import asyncio
 import uuid
 import socket
-from typing import Optional, List, Callable, Awaitable
+from typing import Optional, List, Callable, Awaitable, Any
 from mesh.shared.types import MeshConfig, Node
 from mesh.service_discovery import RedisServiceDiscovery
 from mesh.communication import H2Communication
 from mesh.communication import H2Communication
 from mesh.communication.pubsub import RedisPubSub
-from mesh.abstract import IMesh, IChannel, ITopic, IServiceHandlers
+from mesh.abstract import IMesh, IChannel, ITopic, IServiceHandlers, IServiceRegistration
 from mesh.service_client import ServiceClient
 
 class Mesh(IMesh):    
@@ -46,18 +46,24 @@ class Mesh(IMesh):
         # Start a background task to keep the process alive or handle signals? 
         # For now, just starts the asyncio server.
 
-    async def register_service(
+    def register_service(
         self, 
-        service_name: str, 
-        handlers: IServiceHandlers
-    ):
-        # 1. Setup listeners
-        if handlers.get('on_request_channel'):
-            self.communication.listen_channel(service_name, handlers['on_request_channel'])
-        
-        if handlers.get('on_request_reply'):
-            self.communication.listen_unary(service_name, handlers['on_request_reply'])
-        
+        service_name: str
+    ) -> IServiceRegistration:
+        # Internal registration class
+        class ServiceRegistration(IServiceRegistration):
+            def __init__(self, mesh, service_name):
+                self.mesh = mesh
+                self.service_name = service_name
+                
+            def on_request_channel(self, handler: Callable[['IChannel'], Awaitable[None]]) -> 'IServiceRegistration':
+                self.mesh.communication.listen_channel(self.service_name, handler)
+                return self
+                
+            def on_request_reply(self, handler: Callable[[Any], Awaitable[Any]]) -> 'IServiceRegistration':
+                self.mesh.communication.listen_unary(self.service_name, handler)
+                return self
+
         # 2. Register with SD
         node = Node(
             id=self._node_id,
@@ -69,6 +75,8 @@ class Mesh(IMesh):
         # Register with SD
         self.service_discovery.register_service(node)
         print(f"Mesh: Registered service '{service_name}' on {node.host}:{node.port} (ID: {node.id})")
+        
+        return ServiceRegistration(self, service_name)
 
     
     def service(self, service_name: str) -> ServiceClient:

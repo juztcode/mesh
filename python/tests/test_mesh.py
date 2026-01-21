@@ -66,8 +66,8 @@ async def test_mesh_integration(mock_redis_sd):
     await mesh1.start()
     await mesh2.start()
     
-    await mesh1.register_service(service_name, {"on_request_channel": handler1})
-    await mesh2.register_service(service_name, {"on_request_channel": handler2})
+    mesh1.register_service(service_name).on_request_channel(handler1)
+    mesh2.register_service(service_name).on_request_channel(handler2)
     
     # Wait for binding
     await asyncio.sleep(0.1)
@@ -112,8 +112,8 @@ async def test_mesh_integration(mock_redis_sd):
     # Re-register (since we swapped the class, previous registers might be lost or we just restart flow)
     # Actually simpler to just restart flow with correct mock
     
-    await mesh1.register_service(service_name, {})
-    await mesh2.register_service(service_name, {})
+    mesh1.register_service(service_name)
+    mesh2.register_service(service_name)
     
     # Verify SD
     nodes = SharedMockSD(None).get_service(service_name)

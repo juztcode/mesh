@@ -141,6 +141,15 @@ class IServiceDiscovery(ABC):
         """
         pass
 
+class IServiceRegistration(ABC):
+    @abstractmethod
+    def on_request_channel(self, handler: Callable[['IChannel'], Awaitable[None]]) -> 'IServiceRegistration':
+        pass
+    
+    @abstractmethod
+    def on_request_reply(self, handler: Callable[[Any], Awaitable[Any]]) -> 'IServiceRegistration':
+        pass
+
 class IMesh(ABC):
     @abstractmethod
     async def start(self):
@@ -150,9 +159,9 @@ class IMesh(ABC):
         pass
 
     @abstractmethod
-    async def register_service(self, service_name: str, handlers: IServiceHandlers):
+    def register_service(self, service_name: str) -> IServiceRegistration:
         """
-        Register a service provider with handlers.
+        Register a service provider. Returns a registration object to attach handlers.
         """
         pass
 
