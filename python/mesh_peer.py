@@ -50,7 +50,7 @@ async def main():
                 async def msg_handler(msg):
                     logger.info(f"Received: {msg}")
                     
-                channel.on_data(msg_handler)
+                await channel.on_data(msg_handler)
             except Exception as e:
                 logger.warning(f"Receive loop ended: {e}")
         

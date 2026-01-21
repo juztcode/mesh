@@ -59,7 +59,7 @@ async def stream_handler(channel):
             response = {"function_name": "reply", "payload": "Got it!"}
             await channel.send(response)
             
-        channel.on_data(handler)
+        await channel.on_data(handler)
     except Exception:
         pass
 
@@ -88,18 +88,18 @@ async def reply_handler(msg):
 async def reply_handler(msg):
     print(f"Reply: {msg['payload']}")
     
-channel.on_data(reply_handler)
+await channel.on_data(reply_handler)
 
 await channel.close()
 ```
 
 ### 5. Callback-based Backpressure
-Mesh supports `on_data(handler)` for consuming messages with backpressure. The method returns `None` (fire-and-forget), and the processing loop runs in the background using `asyncio.create_task`.
+Mesh supports `on_data(handler)` for consuming messages with backpressure. The method returns an `Awaitable` that resolves when the stream is closed, allowing you to `await` the entire processing session.
 
 ```python
 async def handler(msg):
     await process_message(msg)
     # The next message is consumed only after this function returns
 
-channel.on_data(handler)
+await channel.on_data(handler)
 ```

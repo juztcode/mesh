@@ -64,11 +64,9 @@ class H2Channel(IChannel):
                     return
                 raise e
 
-    def on_data(self, handler: Callable[[Any], Awaitable[None]]) -> None:
-        async def loop():
-            async for msg in self:
-                await handler(msg)
-        asyncio.create_task(loop())
+    async def on_data(self, handler: Callable[[Any], Awaitable[None]]):
+        async for msg in self:
+            await handler(msg)
 
 
 class H2Communication(ICommunication):
