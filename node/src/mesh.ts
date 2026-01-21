@@ -1,13 +1,13 @@
 import { v4 as uuidv4 } from 'uuid';
 import * as os from 'os';
-import { MeshConfig, Node, Message } from './shared/types';
+import { MeshConfig, Node } from './shared/types';
 import { RedisServiceDiscovery } from './discovery/redis-discovery';
 import { H2Communication } from './communication/h2-communication';
 import { ServiceClient } from './service-client';
 import { IMesh, IServiceClient, ITopic, IServiceHandlers, IChannel, IServiceDiscovery, ICommunication, IPubSub } from './abstract';
 import { RedisPubSub, Topic } from './communication/pubsub';
 
-export { MeshConfig, Node, Message, IChannel, IServiceHandlers, IChannel as Channel, IServiceHandlers as ServiceHandlers, Topic }; // Export both for compat
+export { MeshConfig, Node, IChannel, IServiceHandlers, IChannel as Channel, IServiceHandlers as ServiceHandlers, Topic }; // Export both for compat
 // User asked to standardize naming. I'll export renamed IChannel and IServiceHandlers.
 // IF old code relies on Channel/ServiceHandlers export from Mesh, I should alias them or update consumer code.
 // Given "standardize abstraction", ideally I use IChannel everywhere.

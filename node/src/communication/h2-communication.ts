@@ -1,6 +1,6 @@
 import * as http2 from 'http2';
 import { EventEmitter } from 'events';
-import { Node, MeshConfig, Message } from '../shared/types';
+import { Node, MeshConfig } from '../shared/types';
 
 import { IChannel, ICommunication } from '../abstract';
 
@@ -9,8 +9,8 @@ import { IChannel, ICommunication } from '../abstract';
 export class H2Channel implements IChannel {
     private stream: http2.ClientHttp2Stream | http2.ServerHttp2Stream;
     // We need a queue for received messages because receive() calls might not align with data events
-    private receiveQueue: Message[] = [];
-    private receiveResolvers: Array<{ resolve: (msg: Message) => void, reject: (err: Error) => void }> = [];
+    private receiveQueue: any[] = [];
+    private receiveResolvers: Array<{ resolve: (msg: any) => void, reject: (err: Error) => void }> = [];
     private buffer: Buffer = Buffer.alloc(0);
     private isClosed: boolean = false;
     private closeHandlers: (() => void)[] = [];
@@ -58,7 +58,7 @@ export class H2Channel implements IChannel {
 
                 try {
                     const msgString = payloadBuf.toString('utf8');
-                    const msg: Message = JSON.parse(msgString);
+                    const msg = JSON.parse(msgString);
                     this._pushMessage(msg);
                 } catch (e) {
                     console.error("Failed to parse message", e);
@@ -69,7 +69,7 @@ export class H2Channel implements IChannel {
         }
     }
 
-    private _pushMessage(msg: Message) {
+    private _pushMessage(msg: any) {
         if (this.receiveResolvers.length > 0) {
             const { resolve } = this.receiveResolvers.shift()!;
             resolve(msg);
@@ -78,7 +78,7 @@ export class H2Channel implements IChannel {
         }
     }
 
-    public async send(message: Message): Promise<void> {
+    public async send(message: any): Promise<void> {
         if (this.isClosed) {
             throw new Error("Channel closed");
         }
@@ -95,7 +95,7 @@ export class H2Channel implements IChannel {
         });
     }
 
-    public async receive(): Promise<Message> {
+    public async receive(): Promise<any> {
         if (this.receiveQueue.length > 0) {
             return this.receiveQueue.shift()!;
         }
@@ -122,7 +122,7 @@ export class H2Channel implements IChannel {
         }
     }
 
-    public async *[Symbol.asyncIterator](): AsyncIterator<Message> {
+    public async *[Symbol.asyncIterator](): AsyncIterator<any> {
         while (!this.isClosed) {
             try {
                 const msg = await this.receive();
@@ -141,7 +141,7 @@ export class H2Communication extends EventEmitter implements ICommunication {
     private config: MeshConfig;
     private server?: http2.Http2Server;
     private channelListeners: { [service: string]: (channel: IChannel) => void } = {};
-    private unaryListeners: { [service: string]: (msg: Message) => Promise<Message> } = {};
+    private unaryListeners: { [service: string]: (msg: any) => Promise<any> } = {};
 
     constructor(config: MeshConfig) {
         super();
@@ -213,7 +213,7 @@ export class H2Communication extends EventEmitter implements ICommunication {
         this.channelListeners[serviceName] = callback;
     }
 
-    public listenUnary(serviceName: string, callback: (msg: Message) => Promise<Message>) {
+    public listenUnary(serviceName: string, callback: (msg: any) => Promise<any>) {
         this.unaryListeners[serviceName] = callback;
     }
 
@@ -233,7 +233,7 @@ export class H2Communication extends EventEmitter implements ICommunication {
         });
     }
 
-    public async sendUnary(node: Node, message: Message): Promise<Message> {
+    public async sendUnary(node: Node, message: any): Promise<any> {
         return new Promise((resolve, reject) => {
             const client = http2.connect(`http://${node.host}:${node.port}`);
             client.on('error', (err) => reject(err));

@@ -1,10 +1,10 @@
-import { Node, Message } from './shared/types';
+import { Node } from './shared/types';
 // Removed import { Channel } from './communication/h2-communication' to avoid circular dependency
 // Channel is now defined here.
 // User requested interfaces start with I.
 export interface IChannel {
-    send(message: Message): Promise<void>;
-    receive(): Promise<Message>;
+    send(message: any): Promise<void>;
+    receive(): Promise<any>;
     close(): Promise<void>;
     // onClose is specific to H2 implementation? Python abstract Channel doesn't have it.
     // Python abstract Channel has: send, receive, close.
@@ -14,7 +14,7 @@ export interface IChannel {
     // "but python abstraction has more interfaces than node"
     // I will include onClose as it is useful for Node.
     onClose?(handler: () => void): void;
-    [Symbol.asyncIterator](): AsyncIterator<Message>;
+    [Symbol.asyncIterator](): AsyncIterator<any>;
 }
 
 export interface ICommunication {
@@ -27,8 +27,8 @@ export interface ICommunication {
     listenChannel(serviceName: string, callback: (channel: IChannel) => void): void;
 
     // Unary support
-    sendUnary(node: Node, message: Message): Promise<Message>;
-    listenUnary(serviceName: string, callback: (msg: Message) => Promise<Message>): void;
+    sendUnary(node: Node, message: any): Promise<any>;
+    listenUnary(serviceName: string, callback: (msg: any) => Promise<any>): void;
 }
 
 export interface IServiceDiscovery {
@@ -38,7 +38,7 @@ export interface IServiceDiscovery {
 }
 
 export interface IServiceClient {
-    requestReply(sessionId: string, message: Message): Promise<Message>;
+    requestReply(sessionId: string, message: any): Promise<any>;
     requestChannel(sessionId: string): Promise<IChannel>;
 }
 
@@ -63,7 +63,7 @@ export interface IPubSub {
 
 export interface IServiceHandlers {
     onRequestChannel?: (channel: IChannel) => void;
-    onRequestReply?: (msg: Message) => Promise<Message>;
+    onRequestReply?: (msg: any) => Promise<any>;
 }
 
 export interface IMesh {

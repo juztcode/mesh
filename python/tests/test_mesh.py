@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 from mesh_lib import Mesh
 from mesh_lib.shared import ConsistentHash
 from mesh_lib.abstract import IChannel
-from mesh_lib.shared import Node, Message, MeshConfig, ServiceDiscoveryConfig
+from mesh_lib.shared import Node, MeshConfig, ServiceDiscoveryConfig
 
 class MockServiceDiscoveryModule:
     def __init__(self, config):
@@ -57,11 +57,11 @@ async def test_mesh_integration(mock_redis_sd):
     # Handlers
     async def handler1(channel):
         msg = await channel.receive()
-        await channel.send(Message(function_name="reply", payload=f"node1-{msg.payload}"))
+        await channel.send({"reply": f"node1-{msg['payload']}"})
 
     async def handler2(channel):
         msg = await channel.receive()
-        await channel.send(Message(function_name="reply", payload=f"node2-{msg.payload}"))
+        await channel.send({"reply": f"node2-{msg['payload']}"})
 
     # Start Servers
     await mesh1.start()
@@ -131,7 +131,7 @@ async def test_mesh_integration(mock_redis_sd):
     expected_node_b = ch.get_node(session_id_b)
     
     channel_a = await client_mesh.service(service_name).request_channel(session_id_a)
-    await channel_a.send(Message(function_name="calc", payload="A"))
+    await channel_a.send({"payload": "A"})
     resp_a = await channel_a.receive()
     
     # Verify it went to the expected node
@@ -140,13 +140,13 @@ async def test_mesh_integration(mock_redis_sd):
     # Wait, the handler blindly replies "node1-" logic is inside handler1/2 closures.
     # Ideally we'd verify it hits specific instance.
     
-    print(f"Resp A: {resp_a.payload}")
+    print(f"Resp A: {resp_a['reply']}")
     
     channel_b = await client_mesh.service(service_name).request_channel(session_id_b)
-    await channel_b.send(Message(function_name="calc", payload="B"))
+    await channel_b.send({"payload": "B"})
     resp_b = await channel_b.receive()
     
-    print(f"Resp B: {resp_b.payload}")
+    print(f"Resp B: {resp_b['reply']}")
 
     # Cleanup
     if mesh1.communication._server:

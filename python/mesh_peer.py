@@ -2,7 +2,7 @@ import asyncio
 import logging
 import random
 from mesh_lib import Mesh
-from mesh_lib.shared.types import MeshConfig, ServiceDiscoveryConfig, Message
+from mesh_lib.shared.types import MeshConfig, ServiceDiscoveryConfig
 
 # --- Configuration & Setup ---
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - [Python] - %(message)s')
@@ -37,7 +37,7 @@ async def main():
             try:
                 while True:
                     msg_payload = f"Message from Python #{counter}"
-                    out_msg = Message(function_name="stream", payload=msg_payload)
+                    out_msg = {"text": msg_payload, "count": counter}
                     await channel.send(out_msg)
                     logger.info(f"Sent: {msg_payload}")
                     counter += 1
@@ -49,7 +49,7 @@ async def main():
         async def receive_loop():
             try:
                 async for msg in channel:
-                    logger.info(f"Received: {msg.payload}")
+                    logger.info(f"Received: {msg}")
             except Exception as e:
                 logger.warning(f"Receive loop ended: {e}")
         

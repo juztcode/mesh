@@ -5,10 +5,7 @@ export interface Node {
     service_name: string;
 }
 
-export interface Message {
-    function_name: string;
-    payload: any;
-}
+
 
 // Configuration Interfaces
 export interface RedisConfig {

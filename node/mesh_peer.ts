@@ -47,9 +47,9 @@ async function main() {
                 const sendLoop = async () => {
                     let counter = 0;
                     while (true) {
-                        const payload = `Message from Node #${counter}`;
-                        await channel.send({ function_name: "stream", payload });
-                        console.log(`[Node] Sent: ${payload}`);
+                        const payload = { text: `Message from Node #${counter}`, count: counter };
+                        await channel.send(payload);
+                        console.log(`[Node] Sent:`, payload);
                         counter++;
                         await new Promise(r => setTimeout(r, 1000)); // Send every 1s
                     }

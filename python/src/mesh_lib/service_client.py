@@ -1,5 +1,5 @@
-from typing import Optional
-from mesh_lib.shared.types import Node, Message
+from typing import Optional, Any
+from mesh_lib.shared.types import Node
 from mesh_lib.service_discovery import RedisServiceDiscovery
 from mesh_lib.communication import H2Communication
 from mesh_lib.shared.hashing import ConsistentHash
@@ -11,7 +11,7 @@ class ServiceClient(IServiceClient):
         self.discovery = discovery
         self.communication = communication
 
-    async def request_reply(self, session_id: str, message: Message) -> Message:
+    async def request_reply(self, session_id: str, message: Any) -> Any:
         target_node = await self._get_node_for_session(session_id)
         return await self.communication.send_unary(target_node, message)
 

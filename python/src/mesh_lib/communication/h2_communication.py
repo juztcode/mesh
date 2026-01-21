@@ -1,7 +1,7 @@
 import asyncio
 import json
-from typing import Callable, Awaitable, Dict, List, Union
-from mesh_lib.shared.types import Message, MeshConfig, Node
+from typing import Callable, Awaitable, Dict, List, Union, Any
+from mesh_lib.shared.types import MeshConfig, Node
 from mesh_lib.communication.h2_protocol import H2Protocol
 from mesh_lib.abstract import ICommunication, IChannel, IServiceDiscovery
 
@@ -12,16 +12,13 @@ class H2Channel(IChannel):
         self.protocol.ensure_stream_queue(stream_id)
         self.buffer = b''
 
-    async def send(self, message: Message):
-        payload = json.dumps({
-            "function_name": message.function_name,
-            "payload": message.payload
-        }).encode('utf-8')
+    async def send(self, message: Any):
+        payload = json.dumps(message).encode('utf-8')
         length = len(payload)
         header = length.to_bytes(4, byteorder='big')
         self.protocol.send_data(self.stream_id, header + payload)
 
-    async def receive(self) -> Message:
+    async def receive(self) -> Any:
         # Read until we have at least 4 bytes for length
         while len(self.buffer) < 4:
             chunk = await self.protocol.read_stream(self.stream_id)
@@ -45,7 +42,7 @@ class H2Channel(IChannel):
         
         try:
             obj = json.loads(payload_data.decode('utf-8'))
-            return Message(**obj)
+            return obj
         except Exception as e:
             print(f"Decode error: {e}")
             raise
@@ -73,7 +70,7 @@ class H2Communication(ICommunication):
         self.config = config
         self.service_discovery = service_discovery
         self.listeners: Dict[str, Callable[[IChannel], Awaitable[None]]] = {}
-        self.unary_listeners: Dict[str, Callable[[Message], Awaitable[Message]]] = {}
+        self.unary_listeners: Dict[str, Callable[[Any], Awaitable[Any]]] = {}
         self._server = None
 
     async def start(self):
@@ -145,7 +142,7 @@ class H2Communication(ICommunication):
     def listen_channel(self, service_name: str, callback: Callable[[IChannel], Awaitable[None]]):
         self.listeners[service_name] = callback
 
-    def listen_unary(self, service_name: str, callback: Callable[[Message], Awaitable[Message]]):
+    def listen_unary(self, service_name: str, callback: Callable[[Any], Awaitable[Any]]):
         self.unary_listeners[service_name] = callback
 
     async def create_channel(self, target: Union[str, Node]) -> IChannel:
@@ -184,7 +181,7 @@ class H2Communication(ICommunication):
         
         return H2Channel(protocol, stream_id)
 
-    async def send_unary(self, node: Node, message: Message) -> Message:
+    async def send_unary(self, node: Node, message: Any) -> Any:
         loop = asyncio.get_running_loop()
         try:
              transport, protocol = await loop.create_connection(

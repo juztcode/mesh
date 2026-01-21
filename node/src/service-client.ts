@@ -1,4 +1,4 @@
-import { Message } from './shared/types';
+import { Node } from './shared/types';
 import { IChannel, ICommunication, IServiceDiscovery } from './abstract';
 import { ConsistentHash } from './shared/hashing';
 import { IServiceClient } from './abstract';
@@ -10,7 +10,7 @@ export class ServiceClient implements IServiceClient {
         private communication: ICommunication
     ) { }
 
-    public async requestReply(sessionId: string, message: Message): Promise<Message> {
+    public async requestReply(sessionId: string, message: any): Promise<any> {
         const nodes = await this.discovery.getService(this.serviceName);
         if (nodes.length === 0) {
             throw new Error(`No nodes found for service '${this.serviceName}'`);

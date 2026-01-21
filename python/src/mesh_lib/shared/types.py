@@ -26,7 +26,4 @@ class MeshConfig:
     debug: bool = False
     redis: Dict[str, Any] = field(default_factory=dict) # Shared Redis Config
 
-@dataclass
-class Message:
-    function_name: str
-    payload: Any
+

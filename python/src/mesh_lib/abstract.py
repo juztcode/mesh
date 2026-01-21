@@ -1,14 +1,14 @@
 from abc import ABC, abstractmethod
 from typing import Callable, Awaitable, List, Optional, Any, TypedDict, Union
-from mesh_lib.shared.types import Message, Node
+from mesh_lib.shared.types import Node
 
 class IServiceHandlers(TypedDict, total=False):
     on_request_channel: Optional[Callable[['IChannel'], Awaitable[None]]]
-    on_request_reply: Optional[Callable[[Message], Awaitable[Message]]]
+    on_request_reply: Optional[Callable[[Any], Awaitable[Any]]]
 
 class IServiceClient(ABC):
     @abstractmethod
-    async def request_reply(self, session_id: str, message: Message) -> Message:
+    async def request_reply(self, session_id: str, message: Any) -> Any:
         pass
 
     @abstractmethod
@@ -68,14 +68,14 @@ class IPubSub(ABC):
 
 class IChannel(ABC):
     @abstractmethod
-    async def send(self, message: Message):
+    async def send(self, message: Any):
         """
         Send a message over this channel.
         """
         pass
 
     @abstractmethod
-    async def receive(self) -> Message:
+    async def receive(self) -> Any:
         """
         Receive the next message from this channel.
         """
