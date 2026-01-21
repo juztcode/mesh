@@ -2,13 +2,13 @@ import asyncio
 import uuid
 import socket
 from typing import Optional, List, Callable, Awaitable
-from mesh_lib.shared.types import MeshConfig, Node
-from mesh_lib.service_discovery import RedisServiceDiscovery
-from mesh_lib.communication import H2Communication
-from mesh_lib.communication import H2Communication
-from mesh_lib.communication.pubsub import RedisPubSub
-from mesh_lib.abstract import IMesh, IChannel, ITopic, IServiceHandlers
-from mesh_lib.service_client import ServiceClient
+from mesh.shared.types import MeshConfig, Node
+from mesh.service_discovery import RedisServiceDiscovery
+from mesh.communication import H2Communication
+from mesh.communication import H2Communication
+from mesh.communication.pubsub import RedisPubSub
+from mesh.abstract import IMesh, IChannel, ITopic, IServiceHandlers
+from mesh.service_client import ServiceClient
 
 class Mesh(IMesh):    
     @staticmethod

@@ -1,9 +1,9 @@
 import asyncio
 import json
 from typing import Callable, Awaitable, Dict, List, Union, Any
-from mesh_lib.shared.types import MeshConfig, Node
-from mesh_lib.communication.h2_protocol import H2Protocol
-from mesh_lib.abstract import ICommunication, IChannel, IServiceDiscovery
+from mesh.shared.types import MeshConfig, Node
+from mesh.communication.h2_protocol import H2Protocol
+from mesh.abstract import ICommunication, IChannel, IServiceDiscovery
 
 class H2Channel(IChannel):
     def __init__(self, protocol: H2Protocol, stream_id: int):

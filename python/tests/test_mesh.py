@@ -1,10 +1,9 @@
 import pytest
 import asyncio
 from unittest.mock import MagicMock
-from mesh_lib import Mesh
-from mesh_lib.shared import ConsistentHash
-from mesh_lib.abstract import IChannel
-from mesh_lib.shared import Node, MeshConfig, ServiceDiscoveryConfig
+from mesh import Mesh, Node, MeshConfig, ServiceDiscoveryConfig
+from mesh.shared import ConsistentHash
+from mesh.abstract import IChannel
 
 class MockServiceDiscoveryModule:
     def __init__(self, config):
@@ -21,7 +20,7 @@ class MockServiceDiscoveryModule:
 
 @pytest.fixture
 def mock_redis_sd(monkeypatch):
-    monkeypatch.setattr("mesh_lib.mesh.RedisServiceDiscovery", MockServiceDiscoveryModule)
+    monkeypatch.setattr("mesh.mesh.RedisServiceDiscovery", MockServiceDiscoveryModule)
 
 def get_free_port():
     import socket
@@ -102,8 +101,8 @@ async def test_mesh_integration(mock_redis_sd):
             return shared_storage.get(service_name, [])
 
     # Re-patch with shared storage
-    import mesh_lib.mesh
-    mesh_lib.mesh.RedisServiceDiscovery = SharedMockSD
+    import mesh.mesh
+    mesh.mesh.RedisServiceDiscovery = SharedMockSD
     
     # Update instances to use the shared mock
     mesh1.service_discovery = SharedMockSD(None)

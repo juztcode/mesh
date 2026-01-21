@@ -1,6 +1,6 @@
 import pytest
 import asyncio
-from mesh_lib import Mesh, MeshConfig, ServiceDiscoveryConfig
+from mesh import Mesh, MeshConfig, ServiceDiscoveryConfig
 
 @pytest.mark.asyncio
 async def test_pubsub_integration():

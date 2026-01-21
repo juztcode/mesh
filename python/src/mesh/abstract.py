@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from typing import Callable, Awaitable, List, Optional, Any, TypedDict, Union
-from mesh_lib.shared.types import Node
+from mesh.shared.types import Node
 
 class IServiceHandlers(TypedDict, total=False):
     on_request_channel: Optional[Callable[['IChannel'], Awaitable[None]]]

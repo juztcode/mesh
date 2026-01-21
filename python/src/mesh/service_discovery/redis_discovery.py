@@ -3,8 +3,8 @@ import threading
 import time
 from typing import List, Dict, Any
 import redis
-from mesh_lib.shared.types import ServiceDiscoveryConfig, Node, MeshConfig
-from mesh_lib.abstract import IServiceDiscovery
+from mesh.shared.types import ServiceDiscoveryConfig, Node, MeshConfig
+from mesh.abstract import IServiceDiscovery
 
 class RedisServiceDiscovery(IServiceDiscovery):
     def __init__(self, redis_config: Dict[str, Any], config: ServiceDiscoveryConfig):

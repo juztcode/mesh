@@ -1,9 +1,9 @@
 import pytest
 import asyncio
 from unittest.mock import MagicMock
-from mesh_lib.communication import H2Communication
-from mesh_lib.abstract import Channel, IServiceDiscovery
-from mesh_lib.shared.types import MeshConfig, ServiceDiscoveryConfig, Message, Node
+from mesh.communication import H2Communication
+from mesh.abstract import Channel, IServiceDiscovery
+from mesh.shared.types import MeshConfig, ServiceDiscoveryConfig, Message, Node
 
 class MockServiceDiscovery(IServiceDiscovery):
     def __init__(self, nodes_map):

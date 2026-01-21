@@ -22,8 +22,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20.x'
-          registry-url: 'https://npm.pkg.github.com'
-          scope: '@marketrix-ai'
+          registry-url: 'https://registry.npmjs.org'
 
       - name: Update Version
         run: |
@@ -41,11 +40,11 @@ jobs:
         run: npm run build
         working-directory: ./node
 
-      - name: Publish to GitHub Packages
-        run: npm publish
+      - name: Publish to NPM
+        run: npm publish --access public
         working-directory: ./node
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
 
   publish-python:
     runs-on: ubuntu-latest
@@ -79,10 +78,10 @@ jobs:
         run: python -m build
         working-directory: ./python
 
-      - name: Upload Release Assets
+      - name: Publish to PyPI
         if: github.event_name == 'release'
-        uses: softprops/action-gh-release@v1
-        with:
-          files: |
-            python/dist/*.whl
-            python/dist/*.tar.gz
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
+        run: |
+          twine upload python/dist/*

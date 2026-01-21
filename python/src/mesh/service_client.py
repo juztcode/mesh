@@ -1,9 +1,9 @@
 from typing import Optional, Any
-from mesh_lib.shared.types import Node
-from mesh_lib.service_discovery import RedisServiceDiscovery
-from mesh_lib.communication import H2Communication
-from mesh_lib.shared.hashing import ConsistentHash
-from mesh_lib.abstract import IChannel, IServiceClient
+from mesh.shared.types import Node
+from mesh.service_discovery import RedisServiceDiscovery
+from mesh.communication import H2Communication
+from mesh.shared.hashing import ConsistentHash
+from mesh.abstract import IChannel, IServiceClient
 
 class ServiceClient(IServiceClient):
     def __init__(self, service_name: str, discovery: RedisServiceDiscovery, communication: H2Communication):

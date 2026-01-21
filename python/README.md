@@ -4,17 +4,11 @@ Python implementation of the Mesh communication library.
 
 ## Installation
 
-Since this is a **private repository**, you must provide authentication (Personal Access Token) to install the package.
-
-Install using `pip` with the authenticated Git protocol:
+Install via **pip**:
 
 ```bash
-pip install "git+https://${GITHUB_TOKEN}@github.com/Marketrix-ai/mesh.git#subdirectory=python"
+pip install marketrix-ai-mesh
 ```
-
-**Requirements:**
-1. Generate a Personal Access Token (PAT) with `repo` scope.
-2. Export it in your environment: `export GITHUB_TOKEN=your_token_here`
 
 ## Usage
 
@@ -22,8 +16,7 @@ pip install "git+https://${GITHUB_TOKEN}@github.com/Marketrix-ai/mesh.git#subdir
 Define your Redis connection and service details.
 
 ```python
-from mesh_lib import Mesh
-from mesh_lib.shared.types import MeshConfig, ServiceDiscoveryConfig, Message
+from mesh import Mesh, MeshConfig, ServiceDiscoveryConfig
 
 config = MeshConfig(
     redis={"host": "localhost", "port": 6379}, # Shared Redis Config

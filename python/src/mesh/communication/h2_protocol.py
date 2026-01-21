@@ -4,7 +4,7 @@ import h2.events
 import h2.config
 import json
 from typing import Callable, Awaitable, Optional, Dict, List
-from mesh_lib.shared.types import Message
+
 
 class H2Protocol(asyncio.Protocol):
     def __init__(self, is_client: bool, on_stream_received: Optional[Callable[[int, List, 'H2Protocol'], None]] = None):

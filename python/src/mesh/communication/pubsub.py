@@ -2,9 +2,9 @@ import json
 import asyncio
 import redis.asyncio as redis
 from typing import Callable, Optional, Set, Dict, Any
-from mesh_lib.abstract import ITopic, IPubSub
+from mesh.abstract import ITopic, IPubSub
 from typing import Dict, Any
-from mesh_lib.shared.types import PubSubConfig
+from mesh.shared.types import PubSubConfig
 
 class RedisTopicImpl(ITopic):
     def __init__(self, manager: 'RedisPubSub', topic_name: str):

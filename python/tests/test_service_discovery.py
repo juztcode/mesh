@@ -1,11 +1,11 @@
 import pytest
 from unittest.mock import MagicMock, patch
-from mesh_lib.service_discovery import RedisServiceDiscovery
-from mesh_lib.shared.types import ServiceDiscoveryConfig, Node
+from mesh.service_discovery import RedisServiceDiscovery
+from mesh.shared.types import ServiceDiscoveryConfig, Node
 
 @pytest.fixture
 def mock_redis():
-    with patch("mesh_lib.service_discovery.redis_discovery.redis.Redis") as mock:
+    with patch("mesh.service_discovery.redis_discovery.redis.Redis") as mock:
         yield mock
 
 def test_service_discovery_init(mock_redis):

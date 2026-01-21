@@ -1,6 +1,6 @@
 import hashlib
 from typing import List, Optional
-from mesh_lib.shared.types import Node
+from mesh.shared.types import Node
 
 class ConsistentHash:
     def __init__(self, nodes: List[Node], replicas: int = 100):

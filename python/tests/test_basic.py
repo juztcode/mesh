@@ -1,5 +1,5 @@
 import pytest
-import mesh_lib
+import mesh
 
 def test_hello():
-    assert mesh_lib.hello() == "Hello from mesh-lib!"
+    assert mesh.hello() == "Hello from mesh-lib!"

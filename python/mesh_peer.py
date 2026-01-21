@@ -1,8 +1,7 @@
 import asyncio
 import logging
 import random
-from mesh_lib import Mesh
-from mesh_lib.shared.types import MeshConfig, ServiceDiscoveryConfig
+from mesh import Mesh, MeshConfig, ServiceDiscoveryConfig
 
 # --- Configuration & Setup ---
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - [Python] - %(message)s')
