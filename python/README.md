@@ -88,8 +88,19 @@ channel = await mesh.service("target-service-name").request_channel("session-id-
 out_msg = Message(function_name="greet", payload="Hello World")
 await channel.send(out_msg)
 
-reply = await channel.receive()
-print(f"Reply: {reply.payload}")
+# Reading messages (Async Iterator handles backpressure)
+async for msg in channel:
+    print(f"Reply: {msg.payload}")
+    if msg.payload == "Hello World": break # Exit loop to close
 
 await channel.close()
+```
+
+### 5. Async Iterators (Backpressure)
+Mesh supports Async Iterators (`async for ... in`) for consuming messages. This is the **recommended** way to read from a channel as it automatically handles backpressure.
+
+```python
+async for msg in channel:
+    await process_message(msg)
+    # The next message is consumed only after the loop body finishes
 ```
