@@ -4,10 +4,9 @@ import socket
 from typing import Optional, List, Callable, Awaitable, Any
 from mesh.shared.types import MeshConfig, Node
 from mesh.service_discovery import RedisServiceDiscovery
-from mesh.communication import H2Communication
-from mesh.communication import H2Communication
+from mesh.communication.grpc_communication import GrpcCommunication
 from mesh.communication.pubsub import RedisPubSub
-from mesh.abstract import IMesh, IChannel, ITopic, IServiceHandlers, IServiceRegistration
+from mesh.abstract import IMesh, IChannel, ITopic, IServiceHandlers, IServiceRegistration, IServiceDiscovery, ICommunication, IPubSub
 from mesh.service_client import ServiceClient
 
 class Mesh(IMesh):    
@@ -24,16 +23,16 @@ class Mesh(IMesh):
         except Exception:
             return "127.0.0.1"
 
-    def __init__(self, config: MeshConfig):
+    def __init__(self, config: MeshConfig, service_discovery: Optional[IServiceDiscovery] = None, communication: Optional[ICommunication] = None, pubsub: Optional[IPubSub] = None):
         self.config = config
         
         if not self.config.host:
             self.config.host = self._get_local_ip()
             print(f"[Mesh] Auto-detected host IP: {self.config.host}")
             
-        self.service_discovery = RedisServiceDiscovery(config.redis, config.service_discovery)
-        self.communication = H2Communication(config, self.service_discovery)
-        self.pubsub = RedisPubSub(config.redis)
+        self.service_discovery = service_discovery or RedisServiceDiscovery(config.redis, config.service_discovery)
+        self.communication = communication or GrpcCommunication(config, self.service_discovery)
+        self.pubsub = pubsub or RedisPubSub(config.redis)
         self._node_id = str(uuid.uuid4())
         self._node: Optional[Node] = None
 

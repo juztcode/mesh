@@ -18,6 +18,8 @@ requires-python = ">=3.8"
 dependencies = [
     "redis",
     "h2",
+    "grpcio",
+    "grpcio-tools",
 ]
 
 [project.optional-dependencies]

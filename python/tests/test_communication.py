@@ -1,10 +1,8 @@
 import pytest
 import asyncio
 from unittest.mock import MagicMock
-from mesh.communication import H2Communication
-from mesh.abstract import Channel, IServiceDiscovery
-from mesh.communication import H2Communication
-from mesh.abstract import Channel, IServiceDiscovery
+from mesh.communication.grpc_communication import GrpcCommunication
+from mesh.abstract import IChannel, IServiceDiscovery
 from mesh import MeshConfig, ServiceDiscoveryConfig, Node
 
 class MockServiceDiscovery(IServiceDiscovery):
@@ -26,7 +24,7 @@ def get_free_port():
     return port
 
 @pytest.mark.asyncio
-async def test_h2_communication_full_duplex():
+async def test_grpc_communication_full_duplex():
     port = get_free_port()
     host = "localhost"
     service_name = "test-h2-service"
@@ -34,21 +32,20 @@ async def test_h2_communication_full_duplex():
     
     discovery = MockServiceDiscovery({service_name: [node]})
     config = MeshConfig(
-        service_discovery=ServiceDiscoveryConfig(redis_config={}),
+        service_discovery=ServiceDiscoveryConfig(),
         host=host,
         port=port
     )
     
     # Server Setup
-    server_comm = H2Communication(config, discovery)
+    server_comm = GrpcCommunication(config, discovery)
     
     # Client Setup
-    client_comm = H2Communication(config, discovery)
+    client_comm = GrpcCommunication(config, discovery)
 
     # Server Logic: Echo back
-    async def server_handler(channel: Channel):
+    async def server_handler(channel: IChannel):
         msg = await channel.receive()
-        # Echo
         # Echo
         response = {"function_name": "echo", "payload": msg["payload"]}
         await channel.send(response)
@@ -71,6 +68,4 @@ async def test_h2_communication_full_duplex():
     assert response["function_name"] == "echo"
     
     # Cleanup
-    if server_comm._server:
-        server_comm._server.close()
-        await server_comm._server.wait_closed()
+    await server_comm.close()

@@ -1,1 +1,1 @@
-from mesh_lib.service_discovery.redis_discovery import RedisServiceDiscovery
+from mesh.service_discovery.redis_discovery import RedisServiceDiscovery

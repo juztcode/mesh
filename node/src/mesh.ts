@@ -2,7 +2,7 @@ import { v4 as uuidv4 } from 'uuid';
 import * as os from 'os';
 import { MeshConfig, Node } from './shared/types';
 import { RedisServiceDiscovery } from './discovery/redis-discovery';
-import { H2Communication } from './communication/h2-communication';
+import { GrpcCommunication } from './communication/grpc-communication';
 import { ServiceClient } from './service-client';
 import { IMesh, IServiceClient, ITopic, IServiceHandlers, IChannel, IServiceDiscovery, ICommunication, IPubSub, IServiceRegistration } from './abstract';
 import { RedisPubSub, Topic } from './communication/pubsub';
@@ -27,7 +27,12 @@ export class Mesh implements IMesh {
     private pubsub: IPubSub;
     private nodeId: string;
 
-    constructor(config: MeshConfig) {
+    constructor(
+        config: MeshConfig,
+        discovery?: IServiceDiscovery,
+        communication?: ICommunication,
+        pubsub?: IPubSub
+    ) {
         this.config = config;
 
         if (!this.config.host) {
@@ -35,9 +40,9 @@ export class Mesh implements IMesh {
             console.log(`[Mesh] Auto-detected host IP: ${this.config.host}`);
         }
 
-        this.discovery = new RedisServiceDiscovery(config.redis, config.service_discovery);
-        this.communication = new H2Communication(config);
-        this.pubsub = new RedisPubSub(config.redis);
+        this.discovery = discovery || new RedisServiceDiscovery(config.redis, config.service_discovery);
+        this.communication = communication || new GrpcCommunication(config);
+        this.pubsub = pubsub || new RedisPubSub(config.redis);
         this.nodeId = uuidv4();
     }
 

@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package mesh;
+
+service MeshService {
+  // Bidirectional streaming for channels
+  rpc Send (stream MeshMessage) returns (stream MeshMessage);
+
+  // Unary request/reply
+  rpc Unary (MeshMessage) returns (MeshMessage);
+}
+
+message MeshMessage {
+  bytes payload = 1;
+}

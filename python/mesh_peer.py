@@ -69,8 +69,8 @@ async def main():
         
         logger.info("Connection handler finished.")
 
-    mesh.register_service("echo-service").on_request_channel(incoming_handler)
-    logger.info(f"Registered 'echo-service' and waiting for connections...")
+    mesh.register_service(MY_SERVICE_NAME).on_request_channel(incoming_handler)
+    logger.info(f"Registered '{MY_SERVICE_NAME}' and waiting for connections...")
 
     # Register signal handlers
     loop = asyncio.get_running_loop()

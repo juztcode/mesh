@@ -1,12 +1,10 @@
 from typing import Optional, Any
 from mesh.shared.types import Node
 from mesh.service_discovery import RedisServiceDiscovery
-from mesh.communication import H2Communication
-from mesh.shared.hashing import ConsistentHash
-from mesh.abstract import IChannel, IServiceClient
+from mesh.abstract import IChannel, IServiceClient, ICommunication
 
 class ServiceClient(IServiceClient):
-    def __init__(self, service_name: str, discovery: RedisServiceDiscovery, communication: H2Communication):
+    def __init__(self, service_name: str, discovery: RedisServiceDiscovery, communication: ICommunication):
         self.service_name = service_name
         self.discovery = discovery
         self.communication = communication
