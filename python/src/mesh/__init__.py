@@ -1,2 +1,3 @@
 from mesh.mesh import Mesh
-from mesh.shared.types import MeshConfig, ServiceDiscoveryConfig, Node
+from mesh.shared.types import *
+from mesh.abstract import *
