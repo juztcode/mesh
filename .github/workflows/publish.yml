@@ -46,42 +46,42 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
 
-  publish-python:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write # Needed to upload release assets
-    steps:
-      - uses: actions/checkout@v4
+  # publish-python:
+  #   runs-on: ubuntu-latest
+  #   permissions:
+  #     contents: write # Needed to upload release assets
+  #   steps:
+  #     - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v4
-        with:
-          python-version: '3.9'
+  #     - name: Set up Python
+  #       uses: actions/setup-python@v4
+  #       with:
+  #         python-version: '3.9'
 
-      - name: Install build dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install build toml twine
+  #     - name: Install build dependencies
+  #       run: |
+  #         python -m pip install --upgrade pip
+  #         pip install build toml twine
 
-      - name: Update Version
-        run: |
-          # Extract version from tag (e.g. v1.0.0 -> 1.0.0)
-          VERSION=${GITHUB_REF#refs/tags/v}
-          echo "Setting version to $VERSION"
+  #     - name: Update Version
+  #       run: |
+  #         # Extract version from tag (e.g. v1.0.0 -> 1.0.0)
+  #         VERSION=${GITHUB_REF#refs/tags/v}
+  #         echo "Setting version to $VERSION"
           
-          # Patch pyproject.toml
-          # Using python one-liner to edit toml since no simple cli tool might be present
-          python -c "import toml; d=toml.load('pyproject.toml'); d['project']['version']='$VERSION'; toml.dump(d, open('pyproject.toml','w'))"
-        working-directory: ./python
+  #         # Patch pyproject.toml
+  #         # Using python one-liner to edit toml since no simple cli tool might be present
+  #         python -c "import toml; d=toml.load('pyproject.toml'); d['project']['version']='$VERSION'; toml.dump(d, open('pyproject.toml','w'))"
+  #       working-directory: ./python
 
-      - name: Build Python Package
-        run: python -m build
-        working-directory: ./python
+  #     - name: Build Python Package
+  #       run: python -m build
+  #       working-directory: ./python
 
-      - name: Publish to PyPI
-        if: github.event_name == 'release'
-        env:
-          TWINE_USERNAME: __token__
-          TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
-        run: |
-          twine upload python/dist/*
+  #     - name: Publish to PyPI
+  #       if: github.event_name == 'release'
+  #       env:
+  #         TWINE_USERNAME: __token__
+  #         TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
+  #       run: |
+  #         twine upload python/dist/*
