@@ -1,7 +1,7 @@
 import asyncio
 import uuid
 import socket
-from typing import Optional, List, Callable, Awaitable, Any
+from typing import Optional, List, Callable, Awaitable, Any, Dict
 from mesh.shared.types import MeshConfig, Node
 from mesh.service_discovery import RedisServiceDiscovery
 from mesh.communication.grpc_communication import GrpcCommunication
@@ -55,11 +55,11 @@ class Mesh(IMesh):
                 self.mesh = mesh
                 self.service_name = service_name
                 
-            def on_request_channel(self, handler: Callable[['IChannel'], Awaitable[None]]) -> 'IServiceRegistration':
+            def on_request_channel(self, handler: Callable[['IChannel', Dict[str, str]], Awaitable[None]]) -> 'IServiceRegistration':
                 self.mesh.communication.listen_channel(self.service_name, handler)
                 return self
                 
-            def on_request_reply(self, handler: Callable[[Any], Awaitable[Any]]) -> 'IServiceRegistration':
+            def on_request_reply(self, handler: Callable[[Any, Dict[str, str]], Awaitable[Any]]) -> 'IServiceRegistration':
                 self.mesh.communication.listen_unary(self.service_name, handler)
                 return self
 

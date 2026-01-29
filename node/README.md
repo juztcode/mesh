@@ -43,8 +43,8 @@ Register a service name to handle incoming connections.
 ```typescript
 mesh.registerService('my-service-name')
     // 1. Streaming Handler
-    .onRequestChannel(async (channel) => {
-        console.log(`Accepted connection`);
+    .onRequestChannel(async (channel, metadata) => {
+        console.log(`Accepted connection from session: ${metadata?.['x-session-id']}`);
         try {
             await channel.onData(async (msg) => {
                 console.log('Received:', msg.payload);
@@ -55,8 +55,9 @@ mesh.registerService('my-service-name')
         }
     })
     // 2. Unary Handler (Request/Reply)
-    .onRequestReply(async (msg) => {
+    .onRequestReply(async (msg, metadata) => {
         console.log('Received Unary:', msg.payload);
+        console.log('Metadata:', metadata);
         return { function_name: 'reply', payload: 'Got Unary!' };
     });
 ```

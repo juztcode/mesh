@@ -1,10 +1,10 @@
 from abc import ABC, abstractmethod
-from typing import Callable, Awaitable, List, Optional, Any, TypedDict, Union
+from typing import Callable, Awaitable, List, Optional, Any, TypedDict, Union, Dict
 from mesh.shared.types import Node
 
 class IServiceHandlers(TypedDict, total=False):
-    on_request_channel: Optional[Callable[['IChannel'], Awaitable[None]]]
-    on_request_reply: Optional[Callable[[Any], Awaitable[Any]]]
+    on_request_channel: Optional[Callable[['IChannel', Dict[str, str]], Awaitable[None]]]
+    on_request_reply: Optional[Callable[[Any, Dict[str, str]], Awaitable[Any]]]
 
 class IServiceClient(ABC):
     @abstractmethod
@@ -104,14 +104,14 @@ class IChannel(ABC):
 
 class ICommunication(ABC):
     @abstractmethod
-    async def create_channel(self, target: Union[str, Node]) -> IChannel:
+    async def create_channel(self, target: Union[str, Node], metadata: Dict[str, str] = None) -> IChannel:
         """
         Open a new channel to a service or specific node.
         """
         pass
 
     @abstractmethod
-    def listen_channel(self, service_name: str, callback: Callable[[IChannel], Awaitable[None]]):
+    def listen_channel(self, service_name: str, callback: Callable[[IChannel, Dict[str, str]], Awaitable[None]]):
         """
         Register a callback to handle incoming channels for a service.
         The callback receives a IChannel object to read/write messages.
@@ -119,10 +119,21 @@ class ICommunication(ABC):
         pass
 
     @abstractmethod
+    async def send_unary(self, node: Node, message: Any, metadata: Dict[str, str] = None) -> Any:
+        """
+        Send a unary message to a node.
+        """
+        pass
+
+    @abstractmethod
+    def listen_unary(self, service_name: str, callback: Callable[[Any, Dict[str, str]], Awaitable[Any]]):
+        """
+        Register a callback to handle unary messages.
+        """
+        pass
+
+    @abstractmethod
     async def start(self):
-        """
-        Start the communication server.
-        """
         pass
 
 class IServiceDiscovery(ABC):
@@ -151,11 +162,11 @@ class IServiceDiscovery(ABC):
 
 class IServiceRegistration(ABC):
     @abstractmethod
-    def on_request_channel(self, handler: Callable[['IChannel'], Awaitable[None]]) -> 'IServiceRegistration':
+    def on_request_channel(self, handler: Callable[['IChannel', Dict[str, str]], Awaitable[None]]) -> 'IServiceRegistration':
         pass
     
     @abstractmethod
-    def on_request_reply(self, handler: Callable[[Any], Awaitable[Any]]) -> 'IServiceRegistration':
+    def on_request_reply(self, handler: Callable[[Any, Dict[str, str]], Awaitable[Any]]) -> 'IServiceRegistration':
         pass
 
 class IMesh(ABC):

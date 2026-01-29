@@ -53,11 +53,11 @@ export class Mesh implements IMesh {
 
     public registerService(serviceName: string): IServiceRegistration {
         const registration = {
-            onRequestChannel: (handler: (channel: IChannel) => void) => {
+            onRequestChannel: (handler: (channel: IChannel, metadata?: Record<string, string>) => void) => {
                 this.communication.listenChannel(serviceName, handler);
                 return registration;
             },
-            onRequestReply: (handler: (msg: any) => Promise<any>) => {
+            onRequestReply: (handler: (msg: any, metadata?: Record<string, string>) => Promise<any>) => {
                 this.communication.listenUnary(serviceName, handler);
                 return registration;
             }

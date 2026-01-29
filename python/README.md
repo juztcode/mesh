@@ -51,8 +51,8 @@ if __name__ == "__main__":
 Register a service name to handle incoming connections.
 
 ```python
-async def stream_handler(channel):
-    print("Accepted connection")
+async def stream_handler(channel, metadata):
+    print(f"Accepted connection from session: {metadata.get('x-session-id')}")
     try:
         async def handler(msg):
             print(f"Received: {msg['payload']}")
@@ -63,8 +63,9 @@ async def stream_handler(channel):
     except Exception:
         pass
 
-async def unary_handler(msg):
+async def unary_handler(msg, metadata):
     print(f"Received Unary: {msg['payload']}")
+    print(f"Metadata: {metadata}")
     return {"function_name": "reply", "payload": "Got Unary!"}
 
 mesh.register_service("my-service-name") \

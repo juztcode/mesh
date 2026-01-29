@@ -23,7 +23,7 @@ export class ServiceClient implements IServiceClient {
             throw new Error("Failed to map session to node");
         }
 
-        return this.communication.sendUnary(targetNode, message);
+        return this.communication.sendUnary(targetNode, message, { 'x-session-id': sessionId });
     }
 
     public async requestChannel(sessionId: string): Promise<IChannel> {
@@ -40,6 +40,6 @@ export class ServiceClient implements IServiceClient {
         }
 
         console.log(`[Mesh] Mapping session '${sessionId}' -> Node ${targetNode.id}`);
-        return this.communication.createChannel(targetNode);
+        return this.communication.createChannel(targetNode, { 'x-session-id': sessionId });
     }
 }

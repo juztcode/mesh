@@ -24,12 +24,12 @@ export interface ICommunication {
     // Python ICommunication has: create_channel, listen_channel, start. 
     // It doesn't explicitly have close() in standard steps but Mesh.close might need it.
 
-    createChannel(node: Node): Promise<IChannel>;
-    listenChannel(serviceName: string, callback: (channel: IChannel) => void): void;
+    createChannel(node: Node, metadata?: Record<string, string>): Promise<IChannel>;
+    listenChannel(serviceName: string, callback: (channel: IChannel, metadata?: Record<string, string>) => void): void;
 
     // Unary support
-    sendUnary(node: Node, message: any): Promise<any>;
-    listenUnary(serviceName: string, callback: (msg: any) => Promise<any>): void;
+    sendUnary(node: Node, message: any, metadata?: Record<string, string>): Promise<any>;
+    listenUnary(serviceName: string, callback: (msg: any, metadata?: Record<string, string>) => Promise<any>): void;
 }
 
 export interface IServiceDiscovery {
@@ -63,13 +63,13 @@ export interface IPubSub {
 }
 
 export interface IServiceHandlers {
-    onRequestChannel?: (channel: IChannel) => void;
-    onRequestReply?: (msg: any) => Promise<any>;
+    onRequestChannel?: (channel: IChannel, metadata?: Record<string, string>) => void;
+    onRequestReply?: (msg: any, metadata?: Record<string, string>) => Promise<any>;
 }
 
 export interface IServiceRegistration {
-    onRequestChannel(handler: (channel: IChannel) => void): IServiceRegistration;
-    onRequestReply(handler: (msg: any) => Promise<any>): IServiceRegistration;
+    onRequestChannel(handler: (channel: IChannel, metadata?: Record<string, string>) => void): IServiceRegistration;
+    onRequestReply(handler: (msg: any, metadata?: Record<string, string>) => Promise<any>): IServiceRegistration;
 }
 
 export interface IMesh {

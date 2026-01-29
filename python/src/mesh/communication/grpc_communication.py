@@ -98,7 +98,7 @@ class MeshServiceServicer(mesh_pb2_grpc.MeshServiceServicer):
             channel = GrpcChannel(request_iterator, outgoing_queue)
             
             # Notify listener
-            asyncio.create_task(self.comm.listeners[service_name](channel))
+            asyncio.create_task(self.comm.listeners[service_name](channel, metadata))
 
             # Stream outgoing messages back to client
             while True:
@@ -118,7 +118,7 @@ class MeshServiceServicer(mesh_pb2_grpc.MeshServiceServicer):
         if service_name and service_name in self.comm.unary_listeners:
              try:
                  obj = json.loads(request.payload.decode('utf-8'))
-                 response_obj = await self.comm.unary_listeners[service_name](obj)
+                 response_obj = await self.comm.unary_listeners[service_name](obj, metadata)
                  
                  payload = json.dumps(response_obj).encode('utf-8')
                  return mesh_pb2.MeshMessage(payload=payload)
@@ -137,8 +137,9 @@ class GrpcCommunication(ICommunication):
     def __init__(self, config: MeshConfig, service_discovery: IServiceDiscovery):
         self.config = config
         self.service_discovery = service_discovery
-        self.listeners: Dict[str, Callable[[IChannel], Awaitable[None]]] = {}
-        self.unary_listeners: Dict[str, Callable[[Any], Awaitable[Any]]] = {}
+        self.service_discovery = service_discovery
+        self.listeners: Dict[str, Callable[[IChannel, Dict[str, str]], Awaitable[None]]] = {}
+        self.unary_listeners: Dict[str, Callable[[Any, Dict[str, str]], Awaitable[Any]]] = {}
         self._server = None
 
     async def start(self):
@@ -163,13 +164,13 @@ class GrpcCommunication(ICommunication):
         # But if main program exits, it stops. 
         # Mesh start() usually returns. The server keeps running attached to loop.
 
-    def listen_channel(self, service_name: str, callback: Callable[[IChannel], Awaitable[None]]):
+    def listen_channel(self, service_name: str, callback: Callable[[IChannel, Dict[str, str]], Awaitable[None]]):
         self.listeners[service_name] = callback
 
-    def listen_unary(self, service_name: str, callback: Callable[[Any], Awaitable[Any]]):
+    def listen_unary(self, service_name: str, callback: Callable[[Any, Dict[str, str]], Awaitable[Any]]):
         self.unary_listeners[service_name] = callback
 
-    async def create_channel(self, target: Union[str, Node]) -> IChannel:
+    async def create_channel(self, target: Union[str, Node], metadata: Dict[str, str] = None) -> IChannel:
         if isinstance(target, str):
             service_name = target
             nodes = self.service_discovery.get_service(service_name)
@@ -193,22 +194,28 @@ class GrpcCommunication(ICommunication):
                      return
                 yield msg
         
-        metadata = [('x-service-name', node.service_name)]
+        metadata_list = [('x-service-name', node.service_name)]
+        if metadata:
+            for k, v in metadata.items():
+                metadata_list.append((k, v))
         
-        response_iterator = stub.Send(request_generator(), metadata=metadata)
+        response_iterator = stub.Send(request_generator(), metadata=metadata_list)
         
         return GrpcChannel(response_iterator, outgoing_queue)
 
-    async def send_unary(self, node: Node, message: Any) -> Any:
+    async def send_unary(self, node: Node, message: Any, metadata: Dict[str, str] = None) -> Any:
         channel_creds = grpc.aio.insecure_channel(f'{node.host}:{node.port}')
         stub = mesh_pb2_grpc.MeshServiceStub(channel_creds)
         
         try:
              payload = json.dumps(message).encode('utf-8')
              req = mesh_pb2.MeshMessage(payload=payload)
-             metadata = [('x-service-name', node.service_name)]
+             metadata_list = [('x-service-name', node.service_name)]
+             if metadata:
+                for k, v in metadata.items():
+                    metadata_list.append((k, v))
              
-             resp = await stub.Unary(req, metadata=metadata)
+             resp = await stub.Unary(req, metadata=metadata_list)
              
              obj = json.loads(resp.payload.decode('utf-8'))
              return obj

@@ -123,8 +123,8 @@ export class GrpcChannel implements IChannel {
 export class GrpcCommunication extends EventEmitter implements ICommunication, IMeshServiceServer {
     private config: MeshConfig;
     private server: grpc.Server;
-    private channelListeners: { [service: string]: (channel: IChannel) => void } = {};
-    private unaryListeners: { [service: string]: (msg: any) => Promise<any> } = {};
+    private channelListeners: { [service: string]: (channel: IChannel, metadata?: Record<string, string>) => void } = {};
+    private unaryListeners: { [service: string]: (msg: any, metadata?: Record<string, string>) => Promise<any> } = {};
 
     // Note: IMeshServiceServer methods are implemented as arrow functions or bound methods usually.
     // Or we simply pass implementation object.
@@ -164,9 +164,18 @@ export class GrpcCommunication extends EventEmitter implements ICommunication, I
         const metadata = call.metadata;
         const serviceName = metadata.get('x-service-name')[0] as string;
 
+        // Convert grpc Metadata to Record<string, string>
+        const metadataRecord: Record<string, string> = {};
+        for (const key in metadata.getMap()) {
+            const val = metadata.get(key);
+            if (val.length > 0) {
+                metadataRecord[key] = val[0] as string;
+            }
+        }
+
         if (serviceName && this.channelListeners[serviceName]) {
             const channel = new GrpcChannel(call);
-            this.channelListeners[serviceName](channel);
+            this.channelListeners[serviceName](channel, metadataRecord);
         } else {
             console.warn(`[gRPC] No channel listener for service: ${serviceName}`);
             call.end();
@@ -177,6 +186,15 @@ export class GrpcCommunication extends EventEmitter implements ICommunication, I
         const metadata = call.metadata;
         const serviceName = metadata.get('x-service-name')[0] as string;
 
+        // Convert grpc Metadata to Record<string, string>
+        const metadataRecord: Record<string, string> = {};
+        for (const key in metadata.getMap()) {
+            const val = metadata.get(key);
+            if (val.length > 0) {
+                metadataRecord[key] = val[0] as string;
+            }
+        }
+
         if (serviceName && this.unaryListeners[serviceName]) {
             const requestMsg = call.request;
             try {
@@ -184,7 +202,7 @@ export class GrpcCommunication extends EventEmitter implements ICommunication, I
                 const jsonString = Buffer.from(payloadBytes).toString('utf8');
                 const msg = JSON.parse(jsonString);
 
-                this.unaryListeners[serviceName](msg)
+                this.unaryListeners[serviceName](msg, metadataRecord)
                     .then(response => {
                         const payload = Buffer.from(JSON.stringify(response), 'utf8');
                         const respMsg = new MeshMessage();
@@ -215,38 +233,50 @@ export class GrpcCommunication extends EventEmitter implements ICommunication, I
         }
     }
 
-    public listenChannel(serviceName: string, callback: (channel: IChannel) => void) {
+    public listenChannel(serviceName: string, callback: (channel: IChannel, metadata?: Record<string, string>) => void) {
         this.channelListeners[serviceName] = callback;
     }
 
-    public listenUnary(serviceName: string, callback: (msg: any) => Promise<any>) {
+    public listenUnary(serviceName: string, callback: (msg: any, metadata?: Record<string, string>) => Promise<any>) {
         this.unaryListeners[serviceName] = callback;
     }
 
-    public async createChannel(node: Node): Promise<IChannel> {
+    public async createChannel(node: Node, metadata?: Record<string, string>): Promise<IChannel> {
         const address = `${node.host}:${node.port}`;
         const client = new MeshServiceClient(address, grpc.credentials.createInsecure());
 
-        const metadata = new grpc.Metadata();
-        metadata.add('x-service-name', node.service_name);
+        const grpcMetadata = new grpc.Metadata();
+        grpcMetadata.add('x-service-name', node.service_name);
 
-        const call = client.send(metadata);
+        if (metadata) {
+            for (const [key, value] of Object.entries(metadata)) {
+                grpcMetadata.add(key, value);
+            }
+        }
+
+        const call = client.send(grpcMetadata);
         return new GrpcChannel(call);
     }
 
-    public async sendUnary(node: Node, message: any): Promise<any> {
+    public async sendUnary(node: Node, message: any, metadata?: Record<string, string>): Promise<any> {
         return new Promise((resolve, reject) => {
             const address = `${node.host}:${node.port}`;
             const client = new MeshServiceClient(address, grpc.credentials.createInsecure());
 
-            const metadata = new grpc.Metadata();
-            metadata.add('x-service-name', node.service_name);
+            const grpcMetadata = new grpc.Metadata();
+            grpcMetadata.add('x-service-name', node.service_name);
+
+            if (metadata) {
+                for (const [key, value] of Object.entries(metadata)) {
+                    grpcMetadata.add(key, value);
+                }
+            }
 
             const payload = Buffer.from(JSON.stringify(message), 'utf8');
             const reqMsg = new MeshMessage();
             reqMsg.setPayload(payload);
 
-            client.unary(reqMsg, metadata, (err: grpc.ServiceError | null, response: MeshMessage) => {
+            client.unary(reqMsg, grpcMetadata, (err: grpc.ServiceError | null, response: MeshMessage) => {
                 if (err) {
                     reject(err);
                 } else {

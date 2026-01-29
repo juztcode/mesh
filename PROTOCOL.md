@@ -49,6 +49,9 @@ To open a channel to a service, the client initiates a new HTTP/2 stream with th
 *   `:path`: `/channel`
 *   `x-service-name`: `{local_service_name}` (Name of the service initiating the connection)
 *   `x-session-id`: `{optional_session_id}`
+*   `x-service-name`: `{local_service_name}`
+
+Any additional headers sent during stream initiation or unary calls are exposed to the receiving handler as metadata.
 
 The server accepts the stream by sending headers:
 *   `:status`: `200`
